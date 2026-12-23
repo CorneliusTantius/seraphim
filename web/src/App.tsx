@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { APP } from "../../src/app";
 import type { Settings as Saved } from "../../src/settings/types";
-import { Status } from "./cards/status/Status";
+import { Chat } from "./chat/Chat";
 import { Bar } from "./components/bar/Bar";
 import { usePolling } from "./lib/usePolling";
 import { Settings } from "./settings/Settings";
@@ -14,7 +14,7 @@ export function App() {
   return (
     <>
       <Bar title={title} onSettings={() => setOpen(true)} />
-      <main><Status /></main>
+      <main class="one"><Chat settings={settings} /></main>
       {open && settings && <Settings settings={settings} onSaved={reload} onClose={() => setOpen(false)} />}
     </>
   );

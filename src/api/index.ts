@@ -1,4 +1,6 @@
 import type { IncomingMessage } from "node:http";
+import { newChat, readChat, sendMessage, stopAnswer } from "../chat/index.js";
+import { listSources } from "../chat/sources.js";
 import { Refused } from "../errors.js";
 import { readSettings, saveSettings } from "../settings/index.js";
 
@@ -21,6 +23,11 @@ async function route(call: string, req: IncomingMessage): Promise<unknown> {
   if (call === "GET /api/health") return { ok: true, startedAt };
   if (call === "GET /api/settings") return readSettings();
   if (call === "POST /api/settings") return saveSettings(await json(req));
+  if (call === "GET /api/sources") return listSources();
+  if (call === "GET /api/chat") return readChat();
+  if (call === "POST /api/chat") return sendMessage(await json(req, 200_000));
+  if (call === "POST /api/chat/stop") return stopAnswer();
+  if (call === "POST /api/chat/new") return newChat();
 }
 
 /** Another website open in the same browser must not be able to change anything. Browsers always say where a POST comes from; scripts send nothing. */

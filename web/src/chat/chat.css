@@ -1,0 +1,5 @@
+.message{width:fit-content;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.you{max-width:85%;margin-left:auto;padding:var(--half) var(--space);border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--half)}
+.ask>p{grid-column:1/-1;overflow-wrap:anywhere}
+.ask textarea{display:block;max-height:40dvh;resize:none;field-sizing:content}

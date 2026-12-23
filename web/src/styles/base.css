@@ -11,6 +11,7 @@ main{display:grid;gap:var(--space);padding:var(--space);grid-auto-rows:max(320px
 @media(min-width:700px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1000px){main{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1500px){main{grid-template-columns:repeat(4,minmax(0,1fr))}}
+main.one{grid-template-columns:minmax(0,900px);justify-content:center;grid-auto-rows:calc(100dvh - var(--bar) - 2*var(--space))} /* a single card that fills the page */
 
 .dim{color:var(--dim)}.up{color:var(--up)}.down{color:var(--down)}.warn{color:var(--warn)}.stale{opacity:.5}
 .working{animation:working 1s infinite alternate}@keyframes working{to{opacity:.4}}
