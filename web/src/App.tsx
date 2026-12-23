@@ -1,10 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
-import { APP } from "../../src/app";
+import { APP } from "../../src/core/app";
 import type { Settings as Saved } from "../../src/settings/types";
-import { Chat } from "./chat/Chat";
+import { Chat } from "./pages/chat/Chat";
 import { Bar } from "./components/bar/Bar";
 import { usePolling } from "./lib/usePolling";
-import { Settings } from "./settings/Settings";
+import { Settings } from "./pages/settings/Settings";
 
 export function App() {
   const { data: settings, reload } = usePolling<Saved>("/api/settings", 60_000);
@@ -14,7 +14,7 @@ export function App() {
   return (
     <>
       <Bar title={title} onSettings={() => setOpen(true)} />
-      <main class="one"><Chat settings={settings} /></main>
+      <main><Chat settings={settings} /></main>
       {open && settings && <Settings settings={settings} onSaved={reload} onClose={() => setOpen(false)} />}
     </>
   );

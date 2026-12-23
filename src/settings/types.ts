@@ -1,2 +1,2 @@
-/** `source` is a key of `sources` in src/chat/sources.ts. `model` is empty until one is picked. */
-export type Settings = { title: string; source: string; model: string; thinking: string };
+/** `provider` is a key of `providers` in src/providers/index.ts. `model` is empty until one is picked. */
+export type Settings = { title: string; provider: string; model: string; thinking: string };

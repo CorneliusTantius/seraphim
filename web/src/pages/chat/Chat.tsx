@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { Chat as Saved } from "../../../src/chat/types";
-import type { Settings } from "../../../src/settings/types";
-import { Card } from "../components/card/Card";
-import { api } from "../lib/api";
-import { usePolling } from "../lib/usePolling";
+import type { Chat as Saved } from "../../../../src/chat/types";
+import type { Settings } from "../../../../src/settings/types";
+import { Card } from "../../components/card/Card";
+import { api } from "../../lib/api";
+import { usePolling } from "../../lib/usePolling";
 import "./chat.css";
 
 export function Chat({ settings }: { settings?: Settings }) {

@@ -1,6 +1,6 @@
 # Seraphim
 
-A chat page over two agent SDKs, each with its own untouched loop: the Claude Agent SDK and the pi SDK. Pick the source, model and thinking level in Settings.
+A chat page over two agent SDKs, each with its own untouched loop: the Claude Agent SDK and the pi SDK. Pick the provider, model and thinking level in Settings.
 
 ## Start
 
@@ -13,25 +13,41 @@ npm start
 
 For development: `npm run dev` rebuilds on changes (reload the page yourself), `npm test`, `npm run typecheck`.
 
-## Where models come from
+## Providers
 
-- Claude: the Claude Code login on this computer, or `ANTHROPIC_API_KEY`.
-- Pi: every provider `pi` is signed in to (`pi auth login <provider>`), including provider add-ons installed in pi.
+Sign in under Settings. The login stays on this computer.
 
-Seraphim never asks for or stores a key. The chat has no tools yet, so a model can only write text. There is one chat, kept in memory: restarting the server clears it.
+- Claude: a Claude plan, or an Anthropic Console account.
+- Pi: every account and API key pi supports. Only pi's providers and its loop are used, never its add-ons.
+
+The chat has no tools yet, so a model can only write text. There is one chat, kept in memory: restarting the server clears it.
+
+## Data
+
+Everything is in `~/.seraphim`, and there are no environment variables to set. The only file outside it is the systemd service, if you install it.
+
+- `settings.json`: title, provider, model and thinking
+- `claude/`, `pi/`: each provider's own login, settings and sessions, apart from any Claude Code or pi you use yourself
+- `seraphim.log`, `seraphim.pid`: the server
 
 ## Layout
 
-- `src/app.ts`: name and port
-- `src/cli.ts`: the menu
-- `src/server.ts`: serves the page and the API, on this computer only
-- `src/api/`: the list of API calls, one line each
-- `src/chat/`: the chat, and one file per source (`claude.ts`, `pi.ts`), listed in `sources.ts`
-- `src/settings/`: title, source, model and thinking; saves to `~/.seraphim/settings.json`
-- `web/src/chat/`, `web/src/settings/`: the chat card and the settings modal
-- `web/src/components/`: shared parts (Bar, Card, Modal, Fold, Pills, Select, Stats)
-- `web/src/lib/`: calling the API, polling, formatting
-- `web/src/styles/`: colours, spacing, buttons, tables
+Backend, in `src/`:
+
+- `cli.ts`, `server.ts`: the menu, and the server for the page and the API (this computer only)
+- `core/`: name and port, data folder, errors
+- `providers/`: one file per provider (`claude.ts`, `pi.ts`), listed in `index.ts`; `homes.ts` has their folders
+- `chat/`: the conversation
+- `signin/`: the sign-in going on now, whichever provider it is for
+- `settings/`: title, provider, model and thinking; saves to `~/.seraphim/settings.json`
+- `api/`: the list of API calls, one line each
+
+Frontend, in `web/src/`:
+
+- `pages/`: `chat/` and `settings/`
+- `components/`: shared parts (Bar, Card, Modal)
+- `styles/`: colours, spacing, buttons and fields
+- `lib/`: calling the API, polling
 
 ## Rules
 

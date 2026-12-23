@@ -3,18 +3,19 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import type { Source } from "../src/chat/types.ts";
+import type { Provider } from "../src/providers/types.ts";
 
 const home = mkdtempSync(join(tmpdir(), "app-"));
 process.env.HOME = home; // never touches the real data
 after(() => rmSync(home, { recursive: true }));
-const { sources } = await import("../src/chat/sources.ts"), { saveSettings } = await import("../src/settings/index.ts");
+const { providers } = await import("../src/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
 const { newChat, readChat, sendMessage, stopAnswer } = await import("../src/chat/index.ts");
 
 /** Answers with what it was given, waits on "wait" until stopped, and fails on "fail". */
-const fake = (name: string, closed: string[]): Source => ({
+const fake = (name: string, closed: string[]): Provider => ({
   name,
-  models: async () => [{ id: "a/b", name: "AB", thinking: ["low", "high"] }, { id: "plain", name: "Plain", thinking: [] }],
+  look: async () => ({ models: [{ id: "a/b", name: "AB", thinking: ["low", "high"] }, { id: "plain", name: "Plain", thinking: [] }], accounts: [] }),
+  signIn: async () => {}, signOut: async () => {},
   open: () => ({
     async send(text, model, thinking, onText, stop) {
       onText(`${name} ${model} ${thinking} `);
@@ -26,15 +27,22 @@ const fake = (name: string, closed: string[]): Source => ({
   }),
 });
 const closed: string[] = [];
-sources.one = fake("one", closed); sources.two = fake("two", closed);
+providers.one = fake("one", closed); providers.two = fake("two", closed);
+test("providers keep to the app's folder, whatever the shell has set", async () => {
+  process.env.ANTHROPIC_API_KEY = "stray";
+  const { claudeEnv, PI_DIR } = await import("../src/providers/homes.ts?stray" as "../src/providers/homes.ts");
+  assert.deepEqual([claudeEnv.CLAUDE_CONFIG_DIR, PI_DIR], ["claude", "pi"].map((d) => join(home, ".seraphim", d)));
+  assert.ok(!("ANTHROPIC_API_KEY" in claudeEnv));
+});
+
 const settled = async () => { while (readChat().busy) await new Promise((r) => setTimeout(r, 1)); return readChat().messages; };
 
 test("nothing is sent before a model is picked", () => assert.throws(() => sendMessage({ text: "hi" }), /Pick a model/));
 
-test("only a real source, model and thinking level can be saved", async () => {
-  for (const bad of [{ source: "constructor", model: "a/b", thinking: "low" }, { source: "one", model: "x", thinking: "low" }, { source: "one", model: "a/b", thinking: "max" }, { source: "one", model: "plain", thinking: "low" }, { model: "a/b" }])
-    await assert.rejects(saveSettings(bad), { constructor: (await import("../src/errors.ts")).Refused });
-  assert.deepEqual(await saveSettings({ source: "one", model: "a/b", thinking: "high" }), { title: "Seraphim", source: "one", model: "a/b", thinking: "high" });
+test("only a real provider, model and thinking level can be saved", async () => {
+  for (const bad of [{ provider: "constructor", model: "a/b", thinking: "low" }, { provider: "one", model: "x", thinking: "low" }, { provider: "one", model: "a/b", thinking: "max" }, { provider: "one", model: "plain", thinking: "low" }, { model: "a/b" }])
+    await assert.rejects(saveSettings(bad), { constructor: (await import("../src/core/errors.ts")).Refused });
+  assert.deepEqual(await saveSettings({ provider: "one", model: "a/b", thinking: "high" }), { title: "Seraphim", provider: "one", model: "a/b", thinking: "high" });
 });
 
 test("an answer uses the saved choice, one at a time", async () => {
@@ -52,8 +60,8 @@ test("a failure is shown, a stop is not one, and both leave the chat usable", as
   assert.equal((await settled()).length, 8);
 });
 
-test("another source starts over, and so does a new chat while one is answering", async () => {
-  await saveSettings({ source: "two", model: "plain", thinking: "" });
+test("another provider starts over, and so does a new chat while one is answering", async () => {
+  await saveSettings({ provider: "two", model: "plain", thinking: "" });
   sendMessage({ text: "wait" });
   assert.deepEqual([readChat().messages.length, closed], [2, ["one"]]);
   assert.deepEqual(newChat(), { messages: [], busy: false });

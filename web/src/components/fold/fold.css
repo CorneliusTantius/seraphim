@@ -1,6 +1,0 @@
-.fold>summary{display:flex;align-items:baseline;gap:var(--half);list-style:none;cursor:pointer}
-.fold>summary::-webkit-details-marker{display:none}
-.fold>summary::before{content:"▸" / "";flex:none;width:var(--space);color:var(--dim)}
-.fold[open]>summary::before{content:"▾" / ""}
-.fold>div{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--half);padding-top:var(--half);overflow-wrap:anywhere}
-.fold>div>*{margin:0}

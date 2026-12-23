@@ -8,8 +8,8 @@ import { homedir } from "node:os";
 import { emitKeypressEvents } from "node:readline";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { APP } from "./app.js";
-import { DATA_DIR } from "./paths.js";
+import { APP } from "./core/app.js";
+import { DATA_DIR } from "./core/paths.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { id, name, port } = APP;

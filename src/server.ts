@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { api } from "./api/index.js";
-import { APP } from "./app.js";
+import { APP } from "./core/app.js";
 
 const webDist = fileURLToPath(new URL("../web/dist/", import.meta.url));
 const mime: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };

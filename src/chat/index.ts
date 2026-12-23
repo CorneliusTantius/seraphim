@@ -1,10 +1,11 @@
-import { Refused } from "../errors.js";
+import { Refused } from "../core/errors.js";
+import { providers } from "../providers/index.js";
+import type { Conversation } from "../providers/types.js";
 import { readSettings } from "../settings/index.js";
-import { sources } from "./sources.js";
-import type { Chat, Conversation, Message } from "./types.js";
+import type { Chat, Message } from "./types.js";
 
 // shortcut: one chat, kept in memory, so a server restart clears it; save it once there is a list of chats.
-let messages: Message[] = [], current: { source: string; conversation: Conversation } | undefined, running: AbortController | undefined;
+let messages: Message[] = [], current: { provider: string; conversation: Conversation } | undefined, running: AbortController | undefined;
 
 export const readChat = (): Chat => ({ messages, busy: !!running });
 
@@ -12,10 +13,10 @@ export const readChat = (): Chat => ({ messages, busy: !!running });
 export function sendMessage({ text }: Record<string, unknown>): Chat {
   if (typeof text !== "string" || !text.trim()) throw new Refused("Write a message first");
   if (running) throw new Refused("Still answering the last message");
-  const { source, model, thinking } = readSettings();
-  if (!model || !Object.hasOwn(sources, source)) throw new Refused("Pick a model in Settings first");
-  if (current && current.source !== source) newChat(); // each SDK keeps its own history
-  const { conversation } = (current ??= { source, conversation: sources[source].open() });
+  const { provider, model, thinking } = readSettings();
+  if (!model || !Object.hasOwn(providers, provider)) throw new Refused("Pick a model in Settings first");
+  if (current && current.provider !== provider) newChat(); // each SDK keeps its own history
+  const { conversation } = (current ??= { provider, conversation: providers[provider].open() });
   const answer: Message = { from: "ai", text: "" }, stop = (running = new AbortController());
   messages.push({ from: "you", text }, answer);
   void conversation.send(text, model, thinking, (part) => { answer.text += part; }, stop.signal)
