@@ -1,0 +1,2 @@
+.stats{display:flex;align-items:center;gap:var(--space);font-variant-numeric:tabular-nums}
+.stats>div{flex:1}.stats dt{color:var(--dim);font-size:12px}.stats dd{margin:0;font-weight:600}

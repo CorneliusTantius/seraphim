@@ -1,0 +1,6 @@
+.card{display:flex;flex-direction:column;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.card>header{display:flex;align-items:center;gap:var(--space);height:calc(20px + 2*var(--space));padding:0 var(--space);flex:none}
+.card>header>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--dim);font-size:12px}
+.card>.body{flex:1;min-height:0;padding:0 var(--space) var(--space);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.body>*{margin:0}.body>*+*{margin-top:var(--space)}
+.card>footer{flex:none;padding:var(--half) var(--space) var(--space)}

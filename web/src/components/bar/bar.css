@@ -1,0 +1,3 @@
+.bar{position:sticky;top:0;z-index:4;display:flex;align-items:flex-end;justify-content:space-between;height:var(--bar);padding:0 var(--space);background:var(--bg)}
+.bar h1{align-self:flex-end;line-height:24px}
+@media(pointer:coarse){.bar h1{line-height:32px}}

@@ -1,0 +1,17 @@
+/* Spacing: --space around and between things (page edge, cards, blocks in a card), --half inside them (table rows, a label and its field). Use only these two. */
+:root{color-scheme:dark;--bg:#0d0f12;--card:#15181d;--line:#242931;--fg:#e6e8eb;--dim:#8a93a0;--up:#3ecf8e;--down:#f6716f;--warn:#e8b45a;--space:12px;--half:6px;--bar:calc(24px + var(--space))}
+@media(pointer:coarse){:root{--bar:calc(32px + var(--space))}}
+html{scroll-padding-top:calc(var(--bar) + var(--space))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif}
+p{margin:0}:is(h1,h2,h3){margin:0;font-size:14px;font-weight:600}
+
+/* Every card is the same size: half the screen below the bar, and one per row on a phone, then 2, 3 and 4. */
+main{display:grid;gap:var(--space);padding:var(--space);grid-auto-rows:max(320px,calc((100dvh - var(--bar) - 3*var(--space))/2))}
+@media(min-width:700px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1000px){main{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1500px){main{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.dim{color:var(--dim)}.up{color:var(--up)}.down{color:var(--down)}.warn{color:var(--warn)}.stale{opacity:.5}
+.working{animation:working 1s infinite alternate}@keyframes working{to{opacity:.4}}
+@media(prefers-reduced-motion:reduce){.working{animation:none}}

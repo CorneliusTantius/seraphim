@@ -1,0 +1,23 @@
+{
+  "name": "ophanim",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --config web/vite.config.ts --watch & tsx watch src/server.ts",
+    "start": "vite build --config web/vite.config.ts && tsx src/cli.ts",
+    "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
+    "build": "vite build --config web/vite.config.ts"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  }
+}
