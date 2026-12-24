@@ -1,0 +1,24 @@
+.markdown{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);white-space:normal;overflow-wrap:anywhere}
+.markdown :is(h3,h4,h5,h6){margin-top:var(--s2);font-size:1em;font-weight:600;line-height:1.4}
+.markdown h3{font-size:1.25em}
+.markdown h4{font-size:1.12em}
+.markdown>:first-child{margin-top:0}
+.markdown :is(ul,ol){padding-left:1.5em}
+.markdown li::marker{color:var(--dim)}
+.markdown li+li,.markdown li>:is(ul,ol){margin-top:var(--s1)}
+.markdown li>*+:is(p,pre,blockquote,.wide),.markdown li>p+*,.markdown blockquote>*+*{margin-top:var(--s2)}
+.markdown .todo{list-style:none;margin-left:-1.5em}
+.markdown .todo input{width:auto;height:auto;margin:0 var(--s2) 0 0;vertical-align:-1px;accent-color:var(--accent)}
+.markdown code{padding:.12em .4em;border-radius:6px;background:var(--raised);font:.88em/1.5 ui-monospace,monospace}
+.markdown pre{padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--round);background:var(--surface);overflow-x:auto;overflow-wrap:normal;white-space:pre;scrollbar-width:thin;scrollbar-color:var(--raised) transparent;transition:border-color var(--fast)}
+.markdown :is(pre,.wide):focus-visible{border-color:var(--line-lit)}
+.markdown td code{overflow-wrap:anywhere}
+.markdown td:has(code){min-width:9em}
+.markdown pre code{padding:0;background:none}
+.markdown blockquote{padding-left:var(--s3);border-left:2px solid var(--line-lit);color:var(--dim)}
+.markdown hr{width:100%;border:0;border-top:1px solid var(--line)}
+.markdown .wide{border:1px solid var(--line);border-radius:var(--round);overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--raised) transparent;transition:border-color var(--fast)}
+.markdown table{width:100%;border-collapse:collapse;font-size:.93em;overflow-wrap:normal}
+.markdown :is(th,td){padding:var(--s2) var(--s3);text-align:left;vertical-align:top}
+.markdown th{color:var(--dim);font-weight:500;white-space:nowrap}
+.markdown tbody tr{border-top:1px solid var(--line)}

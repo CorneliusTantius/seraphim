@@ -1,7 +1,0 @@
-.signin{display:grid;gap:var(--space);margin-top:var(--space);padding-top:var(--space);border-top:1px solid var(--line);overflow-wrap:anywhere}
-.signin .row{display:flex;align-items:center;justify-content:space-between;gap:var(--space)}
-.signin .row select{flex:1;min-width:0;height:34px;padding:0 var(--half);border:1px solid var(--line);border-radius:6px;background:var(--bg)}
-.signin .choices{display:flex;flex-wrap:wrap;gap:var(--half)}
-.signin a{color:var(--up)}
-.signin .button{flex:none;justify-self:start}
-@media(pointer:coarse){.signin .row select{height:44px;font-size:16px}}

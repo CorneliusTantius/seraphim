@@ -1,19 +1,23 @@
-import { Refused } from "../core/errors.js";
-import { providers } from "../providers/index.js";
-import type { Talk } from "../providers/types.js";
-import type { SignIn } from "./types.js";
+import { Refused } from "../core/errors.ts";
+import { findAccount, split } from "../providers/index.ts";
+import type { Talk } from "../providers/types.ts";
+import type { SignIn } from "./types.ts";
 
 type Body = Record<string, unknown>;
-let current: { shown: SignIn; stop: AbortController; reply?: (value: string) => void } | undefined, asked = 0;
+let current: { shown: SignIn; stop: AbortController; reply?: (values: string[]) => void } | undefined, asked = 0;
 
 /** null when nobody is signing in. A sign-in that failed stays until it is cancelled or another one starts. */
 export const readSignIn = (): SignIn | null => current?.shown ?? null;
 
-/** Starts and returns at once. The page reads it again to see links, questions and the end. */
 export async function startSignIn(body: Body) {
-  const { provider, account } = await find(body);
+  const account = await findAccount(body.account), { provider, id } = split(account.id);
+  return begin(`${account.provider}: ${account.way}`, (talk) => provider.signIn(id, talk));
+}
+
+/** Starts anything that has to ask the person things, and returns at once. The page reads it again to see links, questions and the end. */
+export function begin(name: string, job: (talk: Talk) => Promise<unknown>) {
   cancelSignIn();
-  const stop = new AbortController(), shown: SignIn = { provider: body.provider as string, name: account.name, notes: [] };
+  const stop = new AbortController(), shown: SignIn = { name, notes: [] };
   const mine = (current = { shown, stop } as NonNullable<typeof current>);
   const talk: Talk = {
     signal: stop.signal,
@@ -23,21 +27,24 @@ export async function startSignIn(body: Body) {
       const drop = () => { if (shown.question?.id === id) shown.question = undefined; no(new Error("Cancelled")); };
       if (over.aborted) return drop();
       over.addEventListener("abort", drop);
+      if (question.error) shown.notes = []; // it starts over, and old links no longer count
       shown.question = { ...question, id };
       mine.reply = yes;
     }),
   };
-  void provider.signIn(account.id, talk).then(
+  void job(talk).then(
     () => { if (current === mine) current = undefined; },
     (e: Error) => { shown.question = undefined; shown.error = e.message; });
   return readSignIn();
 }
 
-export function answerSignIn({ id, value }: Body) {
-  if (typeof value !== "string" || !value.trim()) throw new Refused("Fill it in first");
-  if (!current?.shown.question || current.shown.question.id !== id) throw new Refused("That question is over");
+export function answerSignIn({ id, values }: Body) {
+  const question = current?.shown.question;
+  if (!current || question?.id !== id) throw new Refused("That question is over");
+  if (!Array.isArray(values) || !values.every((v) => typeof v === "string")) throw new Refused("Fill it in first");
+  if (question?.fields ? question.fields.some((f, i) => !f.optional && !values[i]?.trim()) : !question?.options?.some((o) => o.id === values[0])) throw new Refused("Fill it in first");
   current.shown.question = undefined;
-  current.reply!(value.trim());
+  current.reply!(values.map((v) => v.trim()));
   return readSignIn();
 }
 
@@ -48,14 +55,7 @@ export function cancelSignIn() {
 }
 
 export async function signOut(body: Body) {
-  const { provider, account } = await find(body);
-  await provider.signOut(account.id);
+  const { provider, id } = split((await findAccount(body.account)).id);
+  await provider.signOut(id);
   return { ok: true };
-}
-
-async function find({ provider, account }: Body) {
-  if (typeof provider !== "string" || !Object.hasOwn(providers, provider)) throw new Refused("Unknown provider");
-  const found = (await providers[provider].look()).accounts.find((a) => a.id === account);
-  if (!found) throw new Refused("Unknown account");
-  return { provider: providers[provider], account: found };
 }

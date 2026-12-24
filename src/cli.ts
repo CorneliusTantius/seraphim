@@ -8,8 +8,8 @@ import { homedir } from "node:os";
 import { emitKeypressEvents } from "node:readline";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { APP } from "./core/app.js";
-import { DATA_DIR } from "./core/paths.js";
+import { APP } from "./core/app.ts";
+import { DATA_DIR } from "./core/paths.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { id, name, port } = APP;
@@ -20,7 +20,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 // shortcut: a recycled pid after a reboot would look alive; delete the pid file by hand if the menu shows a wrong "running".
 const serverPid = () => { try { const p = Number(readFileSync(pidFile, "utf8")); return alive(p) ? p : undefined; } catch { return undefined; } };
-const ready = () => fetch(`${local}/api/health`).then((r) => r.ok, () => false);
+const ready = () => fetch(`${local}/api/health`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false);
 const tail = () => { try { return readFileSync(logFile, "utf8").trim().split("\n").slice(-8).join("\n"); } catch { return ""; } };
 
 // --- systemd user service ---
@@ -37,8 +37,8 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=${root.replace(/\/$/, "")}
-Environment=PATH=${process.env.PATH}
-ExecStart=${process.execPath} --import tsx src/server.ts
+Environment="PATH=${process.env.PATH}"
+ExecStart="${process.execPath}" src/server.ts
 Restart=on-failure
 RestartSec=5
 StandardOutput=append:${logFile}
@@ -72,8 +72,9 @@ async function svcToggle(): Promise<string> {
 
 async function start() {
   if (installed()) { const e = fail(sc("start", UNIT)); if (e) throw new Error(e); if (!(await waitReady())) throw new Error(`service did not come up. Last log lines:\n${tail()}`); return; }
+  if (await ready()) throw new Error(`Something already answers on ${local}, and this menu did not start it. Stop that first.`);
   const log = openSync(logFile, "a");
-  const child = spawn(process.execPath, ["--import", "tsx", "src/server.ts"], { cwd: root, detached: true, stdio: ["ignore", log, log] });
+  const child = spawn(process.execPath, ["src/server.ts"], { cwd: root, detached: true, stdio: ["ignore", log, log] });
   closeSync(log);
   let died = false;
   child.on("exit", () => (died = true));
@@ -137,7 +138,10 @@ if (!process.stdin.isTTY) process.exit(0); // e.g. run from a service: server is
 emitKeypressEvents(process.stdin);
 process.stdin.setRawMode(true);
 process.stdin.resume();
+let working = false;
 process.stdin.on("keypress", async (_s, k) => {
+  if (working && !(k.ctrl && k.name === "c")) return; // or two restarts would run through each other
+  working = true;
   if (k.ctrl && k.name === "c" || k.name === "h") { console.log("\nHidden: the server keeps running. Run `npm start` to reopen this menu."); process.exit(0); }
   if (k.name === "q") { if (tsServe()) tsToggle(); await stop(); console.log("\nServer stopped."); process.exit(0); }
   if (k.name === "t") show(tsToggle());
@@ -147,4 +151,5 @@ process.stdin.on("keypress", async (_s, k) => {
     const e = installed() ? fail(sc("restart", UNIT)) : await stop().then(start).then(() => "", (x) => String(x.message ?? x));
     show(e || ((await waitReady()) ? "Restarted." : `server did not come back. Last log lines:\n${tail()}`));
   }
+  working = false;
 });

@@ -4,14 +4,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { after, test } from "node:test";
+import { test } from "node:test";
 
 const home = mkdtempSync(join(tmpdir(), "app-"));
 process.env.HOME = home; // never touches the real data
-after(() => rmSync(home, { recursive: true }));
-const { api } = await import("../src/api/index.ts"), { APP } = await import("../src/core/app.ts");
+process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
+const { api } = await import("../src/api/index.ts");
 
-const none = { provider: "claude", model: "", thinking: "" };
 const call = (method: string, path: string, body = "", origin?: string) =>
   api(Object.assign(Readable.from([body]), { method, headers: { host: "localhost:1", origin } }) as unknown as IncomingMessage, path);
 
@@ -20,15 +19,13 @@ test("health answers, an unknown path does not", async () => {
   assert.equal((await call("GET", "/api/nothing")).status, 404);
 });
 
-test("settings are checked, saved and read back", async () => {
-  assert.deepEqual((await call("GET", "/api/settings")).body, { title: APP.name, ...none });
-  assert.equal((await call("POST", "/api/settings", '{"title":" Mine "}')).status, 200);
-  assert.deepEqual((await call("GET", "/api/settings")).body, { title: "Mine", ...none });
-  for (const bad of ['{"title":" "}', '{"title":5}', "{"]) assert.equal((await call("POST", "/api/settings", bad)).status, 400);
-  assert.deepEqual((await call("GET", "/api/settings")).body, { title: "Mine", ...none });
+test("settings start empty, and a bad choice is refused", async () => {
+  assert.deepEqual((await call("GET", "/api/settings")).body, { model: "", thinking: "", tasks: 5 });
+  assert.deepEqual((await call("POST", "/api/settings", '{"tasks":7}')).body, { model: "", thinking: "", tasks: 7 });
+  for (const bad of ['{"model":"nope/x"}', "{}", "{", '{"tasks":0}', '{"tasks":2.5}', '{"tasks":11}', '{"tasks":"3"}']) assert.equal((await call("POST", "/api/settings", bad)).status, 400);
 });
 
 test("another website cannot change anything", async () => {
-  assert.equal((await call("POST", "/api/settings", '{"title":"x"}', "https://evil.example")).status, 403);
-  assert.equal((await call("POST", "/api/settings", '{"title":"ok"}', "http://localhost:1")).status, 200);
+  assert.equal((await call("POST", "/api/chat/new", "{}", "https://evil.example")).status, 403);
+  assert.equal((await call("POST", "/api/chat/new", "{}", "http://localhost:1")).status, 200);
 });

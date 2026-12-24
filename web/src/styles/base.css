@@ -1,12 +1,14 @@
-/* Spacing: --space around and between things (page edge, blocks in a card), --half inside them (a label and its field). Use only these two. */
-:root{color-scheme:dark;--bg:#0d0f12;--card:#15181d;--line:#242931;--fg:#e6e8eb;--dim:#8a93a0;--up:#3ecf8e;--down:#f6716f;--space:12px;--half:6px;--bar:calc(24px + var(--space))}
-@media(pointer:coarse){:root{--bar:calc(32px + var(--space))}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif}
-p{margin:0}:is(h1,h2,h3){margin:0;font-size:14px;font-weight:600}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:var(--text)/1.6 system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#app{position:fixed;inset:var(--seen-top,0) 0 auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;height:var(--seen,100dvh)}
+:is(h1,h2,h3){font-size:var(--text);font-weight:600;line-height:1.4}
+a{color:var(--accent);border-radius:var(--s1)}
+a:focus-visible{background:var(--accent);color:var(--on-accent)}
+.dim{color:var(--dim)}.danger{color:var(--danger)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes pulse{to{opacity:.35}}
 
-main{display:grid;grid-template-columns:minmax(0,900px);justify-content:center;grid-auto-rows:calc(100dvh - var(--bar) - 2*var(--space));padding:var(--space)} /* one card that fills the page */
-
-.dim{color:var(--dim)}.up{color:var(--up)}.down{color:var(--down)}
-.working{animation:working 1s infinite alternate}@keyframes working{to{opacity:.4}}
-@media(prefers-reduced-motion:reduce){.working{animation:none}}
+/* Something is being waited for. */
+.dots{display:inline-flex;gap:var(--s1);align-items:center;height:1.6em}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--dim);animation:pulse .6s infinite alternate}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}

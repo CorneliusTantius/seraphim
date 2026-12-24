@@ -1,20 +1,17 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
-import { Card } from "../card/Card";
+import { Icon } from "../icon/Icon";
 import "./modal.css";
 
-type Props = { title: string; status?: string; actions?: ComponentChildren; mayClose?: () => boolean; onClose: () => void; children: ComponentChildren };
-
-/** A card over the page. The browser keeps the keyboard inside and puts focus back afterwards. `mayClose` can stop it from closing. */
-export function Modal({ title, status, actions, mayClose = () => true, onClose, children }: Props) {
+/** A panel over the page. `action` is a button that stays in reach at the top. The browser keeps the keyboard inside and puts focus back afterwards. */
+export function Modal({ title, action, onClose, children }: { title: string; action?: ComponentChildren; onClose: () => void; children: ComponentChildren }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current!.showModal(), []);
-  const close = () => { if (mayClose()) dialog.current!.close(); };
+  const closed = () => Promise.allSettled(dialog.current!.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition).map((a) => a.finished)).then(onClose); // let it fade out first
   return (
-    <dialog ref={dialog} class="modal" aria-label={title} closedby="any" onClose={onClose}
-      onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); close(); } }} // the browser's own Escape closes for sure the second time, without asking
-      onCancel={(e) => { if (!mayClose()) e.preventDefault(); }}>
-      <Card title={title} status={status} actions={<>{actions}<button type="button" class="button small" onClick={close}>Close</button></>}>{children}</Card>
+    <dialog ref={dialog} class="modal" aria-label={title} closedby="any" onClose={closed}>
+      <header><h2>{title}</h2>{action}<button type="button" class="button quiet icon" aria-label="Close" onClick={() => dialog.current!.close()}><Icon name="close" /></button></header>
+      <div class="body">{children}</div>
     </dialog>
   );
 }

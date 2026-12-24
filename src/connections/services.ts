@@ -1,0 +1,22 @@
+/** Services to connect with a tap, by the address of their MCP server. They let any app ask for a login; those with a `key` do not, and that is where the person makes one. Left out: Figma and Vercel take only apps they approved, and Slack, Asana and Google want an app of your own first. */
+export const SERVICES: { name: string; url: string; key?: string }[] = [
+  { name: "Airtable", url: "https://mcp.airtable.com/mcp" },
+  { name: "Atlassian", url: "https://mcp.atlassian.com/v1/mcp" },
+  { name: "Canva", url: "https://mcp.canva.com/mcp" },
+  { name: "ClickUp", url: "https://mcp.clickup.com/mcp" },
+  { name: "Cloudflare", url: "https://mcp.cloudflare.com/mcp" },
+  { name: "GitHub", url: "https://api.githubcopilot.com/mcp/", key: "https://github.com/settings/tokens" },
+  { name: "GitLab", url: "https://gitlab.com/api/v4/mcp" },
+  { name: "Granola", url: "https://mcp.granola.ai/mcp" },
+  { name: "Intercom", url: "https://mcp.intercom.com/mcp" },
+  { name: "Linear", url: "https://mcp.linear.app/mcp" },
+  { name: "Miro", url: "https://mcp.miro.com" },
+  { name: "Monday", url: "https://mcp.monday.com/mcp" },
+  { name: "Notion", url: "https://mcp.notion.com/mcp" },
+  { name: "PostHog", url: "https://mcp.posthog.com/mcp" },
+  { name: "Sentry", url: "https://mcp.sentry.dev/mcp" },
+  { name: "Stripe", url: "https://mcp.stripe.com" },
+  { name: "Supabase", url: "https://mcp.supabase.com/mcp" },
+  { name: "Todoist", url: "https://ai.todoist.net/mcp" },
+  { name: "Webflow", url: "https://mcp.webflow.com/mcp" },
+];

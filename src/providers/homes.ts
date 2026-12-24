@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { DATA_DIR } from "../core/paths.js";
+import { DATA_DIR } from "../core/paths.ts";
 
 // Each provider keeps its login, settings and sessions in its own folder here, apart from any Claude Code or pi installed for the user.
 export const PI_DIR = join(DATA_DIR, "pi");

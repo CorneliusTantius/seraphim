@@ -1,32 +1,22 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { APP } from "../core/app.js";
-import { checkChoice } from "../providers/index.js";
-import { Refused } from "../core/errors.js";
-import { DATA_DIR } from "../core/paths.js";
-import type { Settings } from "./types.js";
+import { Refused } from "../core/errors.ts";
+import { readJson, saveJson } from "../core/json.ts";
+import { checkChoice } from "../providers/index.ts";
+import { type Choice, LEVELS, type Settings } from "./types.ts";
 
-const file = join(DATA_DIR, "settings.json");
+const FILE = "settings.json";
 
-/** A damaged file throws instead of quietly starting over. */
-const saved = () => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {});
+export const readSettings = (): Settings => ({ model: "", thinking: "", tasks: 5, ...readJson<Partial<Settings>>(FILE, {}) });
 
-export const readSettings = (): Settings => {
-  const { title = APP.name, provider = "claude", model = "", thinking = "" } = saved();
-  return { title, provider, model, thinking };
-};
+/** What steps in for `model`, if the person picked something and it is not the one that just failed. */
+export const fallbackFor = (model: string): Choice | undefined => { const { fallback } = readSettings(); return fallback?.model === model ? undefined : fallback; };
 
-/** Takes only what changed and leaves the rest as it is saved. */
-export async function saveSettings({ title, provider, model, thinking }: Record<string, unknown>): Promise<Settings> {
-  const choice = provider !== undefined || model !== undefined || thinking !== undefined;
-  if (choice) await checkChoice(provider, model, thinking); // the three only make sense together
-  const settings = readSettings();
-  if (choice) Object.assign(settings, { provider, model, thinking });
-  if (title !== undefined) {
-    if (typeof title !== "string" || !title.trim() || title.length > 40) throw new Refused("The title must be 1 to 40 characters");
-    settings.title = title.trim();
-  }
-  writeFileSync(`${file}.tmp`, JSON.stringify(settings, null, 2), { mode: 0o600 });
-  renameSync(`${file}.tmp`, file); // a crash halfway leaves the old file whole
+/** Changes how many tasks run at once, or a model with its thinking level: the default one, or the one for `what`, which an empty model takes away. */
+export async function saveSettings({ what, model, thinking, tasks }: Record<string, unknown>): Promise<Settings> {
+  if (what !== undefined && what !== "fallback" && !LEVELS.some((l) => l === what)) throw new Refused("Unknown setting");
+  if (tasks !== undefined) { if (!Number.isInteger(tasks) || (tasks as number) < 1 || (tasks as number) > 10) throw new Refused("Between 1 and 10 tasks can run at once"); }
+  else if (!what || model !== "") await checkChoice(model, thinking);
+  const change = tasks !== undefined ? { tasks } : !what ? { model, thinking } : { [what as string]: model === "" ? undefined : { model, thinking } };
+  const settings = { ...readSettings(), ...change } as Settings;
+  saveJson(FILE, settings);
   return settings;
 }

@@ -1,0 +1,62 @@
+.settings{display:grid;grid-template-columns:128px minmax(0,1fr);gap:var(--s4);min-height:min(400px,60dvh)}
+.settings nav{display:grid;align-content:start;gap:var(--s1)}
+.settings nav .button{justify-content:flex-start}
+.settings nav [aria-current]{background:var(--raised);color:var(--fg)}
+.page{display:grid;align-content:start;gap:var(--s3);overflow-wrap:anywhere}
+.row,.add>header{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:var(--control)}
+
+.row .short{width:76px}
+.models{display:grid;gap:var(--s2)}
+.models p+h3{margin-top:var(--s3)}
+.models .row>span:first-child{flex:none}
+.picks{display:flex;justify-content:flex-end;min-width:0;margin-right:calc(-1*var(--s2))}
+.page hr{width:100%;margin:var(--s1) 0;border:0;border-top:1px solid var(--line)}
+
+.add,.add form{display:grid;gap:var(--s3)}
+.add{padding:var(--s3) var(--s4) var(--s4);border-radius:var(--round);background:var(--raised);animation:rise var(--slow) var(--ease)}
+.add .button:not(.primary,.quiet){background:color-mix(in srgb,var(--raised),white 9%)}
+.add .button:not(.primary,.quiet):is(:hover,:focus-visible){background:color-mix(in srgb,var(--raised),white 18%)}
+.add form .button{justify-self:start}
+.ways{display:flex;flex-wrap:wrap;gap:var(--s2);animation:rise var(--slow) var(--ease)}
+
+.list,.inside{margin:0;padding:0;list-style:none}
+.list{border:1px solid var(--line);border-radius:var(--round)}
+.list>li{display:flex;align-items:flex-start;gap:var(--s1);padding:var(--s1);animation:rise var(--slow) var(--ease)}
+.list>li+li{border-top:1px solid var(--line)}
+.list>li>.button{margin-top:calc((48px - var(--control))/2)}
+.list>li:has(.limits){flex-wrap:wrap}
+.limits{flex:0 0 100%;padding:var(--s1) var(--s3) var(--s3) 34px;font-size:var(--small)}
+.limits i{width:100%;background:linear-gradient(var(--accent) 0 0) 0/var(--used) 100% no-repeat var(--raised)}
+.limits .full{background-image:linear-gradient(var(--danger) 0 0)}
+.list details{flex:1;min-width:0}
+.list :is(summary,.plain){display:flex;align-items:center;gap:var(--s2);min-height:48px;padding:var(--s1) var(--s2);border-radius:var(--round);line-height:1.35}
+.list summary{list-style:none;cursor:pointer;transition:background var(--fast)}
+.list .plain{flex:1;min-width:0;padding-left:34px}
+.list summary::-webkit-details-marker{display:none}
+.list summary:is(:hover,:focus-visible){background:var(--raised)}
+.list summary svg{flex:none;color:var(--dim);transition:rotate var(--fast) var(--ease)}
+.list [open] summary svg{rotate:90deg}
+.list b{display:block;font-weight:500}
+.list small{display:block;font-size:var(--small)}
+.inside{max-height:240px;padding:var(--s1) var(--s2) var(--s2) 34px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--raised) transparent;color:var(--dim);font-size:var(--small);line-height:1.9}
+
+.loading{display:grid;gap:var(--s2)}
+.loading i{height:48px;border-radius:var(--round);background:var(--raised);animation:pulse .7s infinite alternate}
+@media(max-width:600px){
+  .settings{grid-template-columns:minmax(0,1fr);grid-template-rows:max-content 1fr;min-height:68dvh}
+  .settings nav{display:flex;gap:0}
+  .settings nav .button{flex:auto;justify-content:center;padding-inline:2px;font-size:var(--small)}
+}
+.group{display:grid;gap:var(--s2)}
+.group h4{font-size:var(--small);font-weight:500;color:var(--dim)}
+.group .list{overflow:hidden}
+.group li{align-items:center}
+.group li p{flex:1;min-width:0;padding:var(--s2);line-height:1.4}
+.fact{flex:1;min-width:0}
+.fact small{padding:0 var(--s2) var(--s2);line-height:1.4;overflow-wrap:anywhere}
+.group li .button{margin:0}
+.group li:has(details){align-items:flex-start}
+.guide{max-height:50dvh;padding:var(--s1) var(--s2) var(--s2) 34px;overflow-y:auto;overscroll-behavior:contain;font-size:var(--small)}
+.group details:not([open]) small.dim{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.check{display:flex;align-items:center;gap:var(--s2);min-height:var(--control);color:var(--fg);cursor:pointer}
+.check input{width:18px;height:18px;margin:0;accent-color:var(--accent)}

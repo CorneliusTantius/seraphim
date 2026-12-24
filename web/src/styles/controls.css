@@ -1,14 +1,35 @@
-/* Buttons and fields. */
+/* Buttons, fields and selects. A choice of this design: no focus ring, the control lights up instead. */
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}button:disabled{cursor:default;opacity:.5}
-:focus{outline:none} /* a choice of this design: no focus ring anywhere */
+:focus{outline:none}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);flex:none;height:var(--control);padding:0 var(--s3);border:0;border-radius:var(--round);background:var(--raised);font-size:var(--small);font-weight:500;white-space:nowrap;cursor:pointer;transition:background var(--fast),color var(--fast),opacity var(--fast),transform var(--fast) var(--ease)}
+.button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--raised),white 9%)}
+.button:active{transform:scale(.96)}
+.button:disabled{opacity:.4;cursor:default;transform:none}
+.button.quiet{background:none;color:var(--dim)}
+.button.quiet:is(:hover,:focus-visible){background:var(--raised);color:var(--fg)}
+.button.primary{background:var(--accent);color:var(--on-accent)}
+.button.primary:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent),white 18%)}
+.button.icon{width:var(--control);padding:0}
 
-.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space)}
-.fields label{display:grid;gap:var(--half);color:var(--dim);font-size:12px}
-.fields :is(input,select),.button{height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
-.fields :is(input,select){width:100%;padding:0 var(--half);color:var(--fg);font-size:14px}
-.fields>:is(p,.wide){grid-column:1/-1}
-.button{padding:0 var(--space);font-size:14px;font-weight:600}
-textarea{width:100%;padding:var(--half);border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px;line-height:inherit;resize:vertical}
-.button.small{height:24px;font-size:12px;font-weight:400}
-@media(pointer:coarse){.fields :is(input,select),.button{height:44px;font-size:16px}textarea{font-size:16px}.button.small{height:32px}} /* 16px keeps a phone from zooming in */
+.field{display:grid;gap:var(--s1);color:var(--dim);font-size:var(--small)}
+:where(input:not([type=radio]),select){width:100%;height:calc(var(--control) + 6px);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--round);background:var(--bg);color:var(--fg);font-size:var(--text);transition:border-color var(--fast)}
+:is(input,select):is(:hover,:focus){border-color:var(--line-lit)}
+::placeholder{color:var(--dim);opacity:.7}
+select{appearance:none;padding-right:32px;cursor:pointer;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239b9b9e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+select option{background:var(--raised)}
+select.quiet{flex:0 1 auto;width:auto;min-width:0;height:var(--control);padding:0 28px 0 var(--s2);border-color:transparent;background-color:transparent;background-position:right 6px center;color:var(--dim);font-size:var(--small);font-weight:500;field-sizing:content;transition:background-color var(--fast),color var(--fast)}
+select.quiet:is(:hover,:focus-visible,:open){background-color:var(--raised);color:var(--fg)}
+/* Where the browser allows it the list itself gets the app's look. Elsewhere it is the system's own. */
+@supports(appearance:base-select){
+  select,::picker(select){appearance:base-select}
+  select{align-items:center;white-space:nowrap;overflow:clip;overflow-clip-margin:content-box}
+  select::picker-icon{display:none}
+  ::picker(select){max-width:calc(100vw - 2*var(--s4));max-height:min(420px,60dvh);margin-block:var(--s1);padding:var(--s1);border:1px solid var(--line);border-radius:var(--round);background:var(--raised);color:var(--fg);box-shadow:0 16px 48px rgb(0 0 0/.5);scrollbar-width:thin;scrollbar-color:var(--line-lit) transparent;opacity:0;transform:translateY(4px);transition:opacity var(--fast),transform var(--fast) var(--ease),overlay var(--fast) allow-discrete,display var(--fast) allow-discrete}
+  select:open::picker(select){opacity:1;transform:none}
+  @starting-style{select:open::picker(select){opacity:0;transform:translateY(4px)}}
+  select option{min-height:var(--control);padding:var(--s1) var(--s2);white-space:normal;overflow-wrap:anywhere;border-radius:6px;background:none;font-size:var(--small);font-weight:400}
+  select option:is(:hover,:focus-visible){background:color-mix(in srgb,var(--raised),white 9%)}
+  select option::checkmark{order:1;margin-left:auto;padding-left:var(--s3)}
+  select optgroup{color:var(--dim);font-size:var(--small);font-weight:500}
+  select optgroup option{color:var(--fg)}
+}

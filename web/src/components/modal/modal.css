@@ -1,3 +1,14 @@
-.modal{width:min(600px,100vw - 2*var(--space));max-width:none;max-height:calc(100dvh - 2*var(--space));padding:0;border:0;background:none;color:inherit}
-.modal>.card{max-height:inherit}
-.modal::backdrop{background:rgb(0 0 0/.6)}
+.modal{width:min(960px,100vw - 2*var(--s6));max-width:none;max-height:84dvh;margin:8dvh auto auto;padding:0;border:1px solid var(--line);border-radius:var(--rounder);background:var(--surface);color:inherit;box-shadow:0 24px 80px rgb(0 0 0/.5);overflow:hidden;
+  opacity:0;transform:translateY(12px) scale(.98);transition:opacity var(--slow) var(--ease),transform var(--slow) var(--ease),overlay var(--slow) allow-discrete,display var(--slow) allow-discrete}
+.modal[open]{display:flex;flex-direction:column;opacity:1;transform:none}
+.modal::backdrop{background:rgb(0 0 0/.55);backdrop-filter:blur(6px);opacity:0;transition:opacity var(--slow),overlay var(--slow) allow-discrete,display var(--slow) allow-discrete}
+.modal[open]::backdrop{opacity:1}
+@starting-style{.modal[open]{opacity:0;transform:translateY(12px) scale(.98)}.modal[open]::backdrop{opacity:0}}
+.modal>header{display:flex;align-items:center;gap:var(--s2);flex:none;padding:var(--s3) var(--s3) var(--s3) var(--s4)}
+.modal>header h2{margin-right:auto}
+.modal>.body{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);padding:0 var(--s4) var(--s4);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--raised) transparent}
+/* On a phone it comes up from the bottom, near the thumb. */
+@media(max-width:600px){
+  .modal{width:100vw;max-height:88dvh;margin:auto 0 0;border-width:1px 0 0;border-radius:var(--rounder) var(--rounder) 0 0;transform:translateY(100%)}
+  @starting-style{.modal[open]{transform:translateY(100%)}}
+}

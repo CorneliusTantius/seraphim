@@ -3,24 +3,28 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "dev": "vite build --config web/vite.config.ts --watch & tsx watch src/server.ts",
-    "start": "vite build --config web/vite.config.ts && tsx src/cli.ts",
-    "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "dev": "npm run build -- --watch=forever & node --watch src/server.ts",
+    "start": "npm run build && node src/cli.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",
-    "build": "vite build --config web/vite.config.ts"
+    "build": "esbuild app=web/src/main.tsx index=web/index.html logo=web/logo.svg --bundle --minify --format=esm --target=chrome120,safari17,firefox128 --loader:.html=copy --loader:.svg=copy --outdir=web/dist"
   },
   "devDependencies": {
-    "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.12",
-    "tsx": "^4.23.16",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.5"
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.357",
     "@earendil-works/pi-ai": "^1.11.0",
     "@earendil-works/pi-coding-agent": "^1.11.0",
-    "preact": "^11.3.0"
+    "@earendil-works/pi-mcp": "^1.11.0",
+    "mermaid": "^13.0.0",
+    "preact": "^11.3.0",
+    "zod": "^4.6.7"
   }
 }

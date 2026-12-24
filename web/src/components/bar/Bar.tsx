@@ -1,6 +1,5 @@
+import type { ComponentChildren } from "preact";
 import "./bar.css";
 
-/** The line above the cards. It stays in sight when the page scrolls. */
-export function Bar({ title, onSettings }: { title: string; onSettings: () => void }) {
-  return <header class="bar"><h1>{title}</h1><button type="button" class="button small" onClick={onSettings}>Settings</button></header>;
-}
+/** The line at the top: the name, what belongs next to it, and the page's buttons. */
+export const Bar = ({ title, beside, children }: { title: string; beside?: ComponentChildren; children: ComponentChildren }) => <header class="bar"><h1>{title}</h1><div class="beside">{beside}</div>{children}</header>;

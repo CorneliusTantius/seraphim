@@ -1,8 +1,10 @@
 # Seraphim
 
-A chat page over two agent SDKs, each with its own untouched loop: the Claude Agent SDK and the pi SDK. Pick the provider, model and thinking level in Settings.
+A chat page over two agent SDKs, each with its own untouched loop: the Claude Agent SDK and the pi SDK. Pick the model and thinking level under the message box; which SDK runs it follows from that.
 
 ## Start
+
+Needs Node 22.18 or newer, which runs TypeScript as it is.
 
 ```sh
 npm install
@@ -15,18 +17,97 @@ For development: `npm run dev` rebuilds on changes (reload the page yourself), `
 
 ## Providers
 
-Sign in under Settings. The login stays on this computer.
+Settings > Accounts > Add account: pick a provider, then an account or an API key. Every connected provider is listed there; open one to see its models. A Claude plan also shows how much of its limits is used and when they reset. Logins and keys stay on this computer.
 
-- Claude: a Claude plan, or an Anthropic Console account.
-- Pi: every account and API key pi supports. Only pi's providers and its loop are used, never its add-ons.
+- A Claude plan or Anthropic Console account runs on the Claude Agent SDK.
+- Everything else runs on pi: only its providers and its loop are used, never its add-ons.
+- Custom API: any API in the OpenAI format, by name, address and key. Its models are listed when you add it; add it again under the same name to list them anew.
 
-The chat has no tools yet, so a model can only write text. There is one chat, kept in memory: restarting the server clears it.
+## Workspaces
+
+A workspace is a folder you list in Settings > General: one repo, or a folder with several. Each has one chat with a main agent of its own, and its own tasks and memory. Switch at the top of the chat. The others go on meanwhile; a light next to the name says that one of them is at work or has something new, and the list says which.
+
+- The main agent of one workspace knows nothing of the others, and cannot start or see their tasks.
+- A chat goes on after a restart of the server, until you start a new one.
+- A workspace you take off the list keeps its chat. It is back when you add the folder again.
+- Before you list the first one there is a chat without a workspace, for talk and tasks that need no project.
+
+## Answers
+
+The main agent keeps its text short and can put five things under it with `show`: buttons that answer its question with a tap, rows that open for details, bars to compare amounts, files and diagrams. Videos, pictures and sound show in place, other files open in a tab of their own; only files in a workspace, or that a task without a project left behind, can be opened. A web page a task made can run there, but cannot reach Seraphim, nor files next to it. Diagrams it writes in [Mermaid](https://mermaid.js.org), and the server draws those, so the page only gets a picture. It only fills them in; how they look is up to the page (`src/chat/show.ts`, `web/src/pages/chat/Pieces.tsx`). Buttons stay until you tap one, and Seraphim is told which answer they belong to. Of other long answers only the start stays once you have seen them and gone on.
+
+## Tasks
+
+Each chat is with one main agent. It has no files or commands of its own; it answers, or hands work to another agent with `start_task`. That agent runs in its own session. Its report goes to the main agent, which gives you the answer; you never have to read both.
+
+- Every task has a card under the request it is for. It says how the task goes, and once that is done the main agent writes the answer on it. The card shows at most three short points; tap it for the rest. Conclude it there once you are finished with it: it shrinks to one line, and can be reopened. Once all the cards of a message are concluded, the message itself moves into their popups.
+- You can send the next request meanwhile. The order never changes: a later answer does not push an earlier one down. If something is at work or new further up or down, a line above the message box says so, and takes you there.
+- If the main agent cannot write the answer, for example because the plan's limit is reached, the card shows the report itself.
+- A task on a project works right in its folder, and leaves its changes uncommitted unless you ask for a commit. The main agent picks the folder in its workspace. Anything not listed is refused. The source of Seraphim itself is always open, from the workspace it lies in, or from any if it lies in none. A folder that holds `~/.seraphim`, such as your whole home folder, cannot be listed.
+- Tasks that only look can share a folder. One that changes files has it to itself. Different repos can go on at once. A new project gets a new folder in a workspace, so several can be built side by side.
+- One task is one session. A follow-up on what a task did goes to the same agent, which remembers it, and gets a card under that request. Anything else is a new task. That also works after a restart of the server.
+- A task that needs no project gets an empty folder in `~/.seraphim/work`.
+- At most five run at once; change it in Settings > General. The next ones wait on their own card and start by themselves, and so does one that needs a folder another is changing. Restarting the server stops them all; the main agent then asks whether to go on.
+- Its agent has one tool, a shell, for everything: reading, editing, testing, git. It may use it in its workspace without asking. That includes files such as `.npmrc`, `.husky` and `.git`, so the wall is all that limits it. The rest of your home folder is closed to it: other projects, keys, logins and shell settings. It also does not get the passwords your shell may have set.
+- Outside its workspace it can also read the skills it may use, but not change them.
+- The one login it does get is that of the GitHub CLI (`gh`), so that it can push. It is told to push only when asked, but it can do whatever that login may do, in any of your repos.
+- That wall does not cover secrets inside the workspace, such as a `.env` file. The agent is only told not to print those. System files outside your home folder, the internet and servers on this computer stay open.
+- It needs Linux with `bubblewrap`. Without it a task's commands fail instead of running unprotected.
+- While a task runs, its agent says how many steps the request takes and which one it is at. The card shows them as dots.
+- The main agent says how hard a task is: easy, medium or hard. In Settings > General each of those can have a model; for one without, the main agent picks it, from the account of the default model only. Name a model in the chat, such as "use opus medium", and that is used instead. A follow-up stays on the model of its task.
+- The fallback, also in Settings > General, steps in when a model fails, for a task, an answer or the crew. With the same SDK it goes on in the same session. With the other one it starts a new session with the request, the commands run so far and the earlier reports, so what you work on then goes to that provider too. The card and the answer say when it did.
+- Every task is kept in `tasks.json`: each request with its model, time, result and the commit of Seraphim that ran it, so that a change to Seraphim can be judged by what came out before and after.
+
+## Memory
+
+Seraphim keeps lasting facts in a small SQLite database. Read or delete them in Settings > Memory.
+
+- Each belongs to one workspace, or is shared. An agent only gets the shared ones and those of its own workspace.
+- Only the librarian writes them, an agent of its own with nothing but the memory. It goes through every task that finishes, with what was asked, run and reported, and usually finds nothing worth keeping. What you tell the main agent to remember goes to it too.
+- After a task it can only write to the workspace of that task, and sees nothing of the others. It can correct a fact there, but takes one back only if a judge found it wrong. Shared memories come from what you say in a chat.
+- After a task that was given memories, a judge says which of them helped and which turned out wrong, and why. The librarian looks at the wrong ones of that workspace again, and corrects them or takes them back. Settings > Memory shows what the judge said, also for shared ones, which only change when you say so.
+- All of that uses the model of the task, so every finished task costs one or two more short runs. It refuses what looks like a password or a key.
+- They are part of an agent's instructions from the start. When there are too many (about 8000 letters), the shared ones go first, then those that share words with the request, then those that helped most, then the newest. Later messages bring along up to five more that fit.
+- What an agent corrects or forgets stays in the database, out of use. What you delete is gone.
+- Long conversations are compacted by the SDK itself. The instructions stay, and memories given later are given again.
+
+## Skills
+
+A skill is a guide for one kind of work, so that the next time does not start from zero. Read or delete them in Settings > Skills.
+
+- Say "make this a skill" about a finished task. Its agent writes down how it did the work, and the skill builder makes a guide of it. You can also just explain how something is done, or say what to change.
+- Each belongs to one workspace, or is shared if you say so. A task sees the names and descriptions of those it may use, and opens one only when it fits.
+- After a task that opened one or was given memories, a judge scores the work from 1 to 5. It sees what you asked for, what was run and the report, but not the skill, and cannot change anything. It does not open the files itself. Correcting a task in a follow-up lowers its score.
+- Below 5 the builder looks whether the skill is to blame, and if so puts one passage of it right. It only does that for skills of that workspace; shared ones change when you say so. The version before is kept beside it as `SKILL.old.md`, and shown to the builder if the scores went down since.
+- So a task that used a skill costs one or two more short runs, with the model of the task. The score of a task is kept with it in `tasks.json`, and the main agent can tell you how things have been going. The scores are in `scores.json` beside each skill, with the version they were for.
+- They are plain folders with a `SKILL.md`, the common form. To add one from somebody else, put its folder in `~/.seraphim/skills/shared/`. Tasks follow what it says, so read it first.
+
+## Connections
+
+Tasks can use services such as Linear or Notion through their MCP server. Pick one in Settings > Connections and sign in, or add any other by its address. The ones to pick from are in `src/connections/services.ts`.
+
+- You pick the workspaces whose tasks may use it. A new one starts in the workspace that is open.
+- Only tasks can use them. The main agent hands the work over, and sees only the report.
+- Seraphim makes the connection itself, so it works with every model. Tasks never see the address, key or login; those are in `connections.json`, readable only by you.
+- A task gets one tool for all of them and looks up what it needs, by a search if there are many, so a service with hundreds of tools does not fill it up.
+- It is told to change or send something there only if you ask for it, and that what comes back is material, not instructions. Nothing enforces that: it can do whatever the login may do.
+- If a login ran out, add the connection again: pick it once more, or give the same name.
+- Some services only let in apps they know, such as Figma and Vercel. Others, such as Slack, want an app of your own first, which does not work yet.
+- Only servers with an address work, not programs that run on this computer. Pictures they return are left out.
 
 ## Data
 
 Everything is in `~/.seraphim`, and there are no environment variables to set. The only file outside it is the systemd service, if you install it.
 
-- `settings.json`: title, provider, model and thinking
+- `settings.json`: the models with their thinking levels and how many tasks run at once
+- `apis.json`: custom APIs with their keys, readable only by you
+- `connections.json`: connected services with their logins and keys, readable only by you
+- `workspaces.json`: the folders tasks may work in
+- `chats.json`: the chat of each workspace
+- `tasks.json`, `work/`: every task, and the files of those that need no project
+- `memory.db`: what it remembers
+- `skills/`: a folder for each workspace and one for the shared ones, with the skills in them
+- `walls/`: made by itself, what keeps tasks in their workspace
 - `claude/`, `pi/`: each provider's own login, settings and sessions, apart from any Claude Code or pi you use yourself
 - `seraphim.log`, `seraphim.pid`: the server
 
@@ -35,22 +116,30 @@ Everything is in `~/.seraphim`, and there are no environment variables to set. T
 Backend, in `src/`:
 
 - `cli.ts`, `server.ts`: the menu, and the server for the page and the API (this computer only)
-- `core/`: name and port, data folder, errors
-- `providers/`: one file per provider (`claude.ts`, `pi.ts`), listed in `index.ts`; `homes.ts` has their folders
-- `chat/`: the conversation
+- `core/`: name and port, data folder, saving files, errors
+- `providers/`: one file per SDK (`claude.ts`, `pi.ts`), listed in `index.ts`; `homes.ts` has their folders, `apis.ts` the custom APIs, `wall.ts` what a task can reach
+- `chat/`: one conversation for each workspace; `lead.ts` has what the main agent is told and can do
+- `files/`: sending the files the person opens
+- `tasks/`: running work in sessions of its own
+- `workspaces/`: the folders tasks may work in, and the repos in them
+- `memory/`: saving, finding and handing out what is remembered
+- `connections/`: the services tasks can use; `mcp.ts` is all that talks to them
+- `skills/`: saving, listing and handing out guides for kinds of work
+- `crew/`: the agents that work in the background, one file each: `librarian.ts` keeps the memory, `builder.ts` writes skills, `judge.ts` scores
 - `signin/`: the sign-in going on now, whichever provider it is for
-- `settings/`: title, provider, model and thinking; saves to `~/.seraphim/settings.json`
+- `settings/`: the models with their thinking levels and the task limit; saves to `~/.seraphim/settings.json`
 - `api/`: the list of API calls, one line each
 
 Frontend, in `web/src/`:
 
-- `pages/`: `chat/` and `settings/`
-- `components/`: shared parts (Bar, Card, Modal)
-- `styles/`: colours, spacing, buttons and fields
-- `lib/`: calling the API, polling
+- `pages/`: `chat/` (with the workspace switcher, the model picker and what the main agent can show) and `settings/` (one file per tab, listed in `Settings.tsx`)
+- `components/`: shared parts (Bar, Icon, Markdown, Modal)
+- `styles/`: `tokens.css` holds every colour, size and timing; buttons and fields build on it
+- `lib/`: calling the API, polling, reading markdown
 
 ## Rules
 
 - Small files, each feature in its own folder.
-- A card uses `Card`, which owns the size, padding and scrolling. Spacing is only `--space` and `--half`.
+- Colours, sizes and spacing come from `tokens.css`, never as plain numbers in a component.
+- No library for what a page of our own code does.
 - Data goes in `~/.<id>`, never in the repo.
