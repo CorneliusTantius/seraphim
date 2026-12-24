@@ -6,6 +6,7 @@ import type { Settings } from "../../../../src/settings/types";
 import type { Workspace } from "../../../../src/workspaces/types";
 import { Bar } from "../../components/bar/Bar";
 import { Icon } from "../../components/icon/Icon";
+import { Modal } from "../../components/modal/Modal";
 import { api } from "../../lib/api";
 import { usePolling } from "../../lib/usePolling";
 import { isOn } from "./Card";
@@ -21,7 +22,7 @@ type Props = { workspace: string; workspaces: Workspace[]; onSwitch: (path: stri
 export function Chat({ workspace, workspaces, onSwitch, settings, connected, onPick, onSettings }: Props) {
   const { data, error, reload } = usePolling<Saved>(`/api/chat?workspace=${encodeURIComponent(workspace)}`, (chat) => (chat?.live.length ? 300 : chat?.messages.some((m) => isOn(m.task)) ? 1000 : 2000));
   const [sending, setSending] = useState(false), live = data?.live ?? [], busy = sending || !!live.length;
-  const [failed, setFailed] = useState("");
+  const [failed, setFailed] = useState(""), [clearing, setClearing] = useState(false);
   const box = useRef<HTMLElement>(null), atEnd = useRef(true);
   const messages = data?.messages ?? [];
   const [seen, setSeen] = useState<number[]>([]); // the answers on the screen
@@ -71,9 +72,18 @@ export function Chat({ workspace, workspaces, onSwitch, settings, connected, onP
   return (
     <>
       <Bar title={APP.name} beside={!!workspaces.length && <Switcher workspaces={workspaces} workspace={workspace} elsewhere={data?.elsewhere ?? {}} onSwitch={onSwitch} onAdd={() => onSettings()} />}>
-        {!!messages.length && <button type="button" class="button quiet" onClick={() => void call("/api/chat/new")}><Icon name="plus" />New chat</button>}
+        {!!messages.length && <button type="button" class="button quiet" onClick={() => setClearing(true)}><Icon name="plus" />New chat</button>}
         <button type="button" class="button quiet icon" aria-label="Settings" onClick={() => onSettings()}><Icon name="settings" /></button>
       </Bar>
+      {clearing && (
+        <Modal title="Start a new chat?" onClose={() => setClearing(false)}>
+          <p>This clears the current chat, and you can't get it back.{messages.some((m) => isOn(m.task)) && " Tasks still running move to the new chat."}</p>
+          <form method="dialog" class="confirm">
+            <button class="button">Cancel</button>
+            <button class="button primary" onClick={() => void call("/api/chat/new")}>New chat</button>
+          </form>
+        </Modal>
+      )}
       <main ref={box} class="talk" tabIndex={0}>
         <div class="column" role="log" aria-label="Chat" aria-busy={busy}>
           {messages.map((m, i) => <Message key={m.id} message={m} nameOf={(id) => modelName(connected, id)} finished={finished(i)} live={live.includes(m.id)} onPick={(text) => void send(text, m.id)} onStop={stop} onConclude={(concluded) => void call("/api/chat/conclude", { id: m.id, concluded })} />)}

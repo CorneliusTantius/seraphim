@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP } from "./core/app.ts";
 import { DATA_DIR } from "./core/paths.ts";
+import { wallProblem } from "./providers/wall.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { id, name, port } = APP;
@@ -131,7 +132,11 @@ function show(msg = "") {
 }
 
 const running = () => (installed() ? !!svcPid() : !!serverPid());
-if (!running()) await start().catch((e) => { console.error(String(e.message ?? e)); process.exit(1); });
+if (!running()) {
+  const problem = wallProblem();
+  if (problem) { console.error(`\n${name} did not start. ${problem}\n`); process.exit(1); }
+  await start().catch((e) => { console.error(String(e.message ?? e)); process.exit(1); });
+}
 show();
 if (!process.stdin.isTTY) process.exit(0); // e.g. run from a service: server is up, nothing to show
 

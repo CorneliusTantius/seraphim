@@ -1,0 +1,45 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install bwrap, which Ubuntu blocks by default
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq bubblewrap && sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: bash .github/check.sh
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - run: git config --global core.autocrlf input # or bash in WSL trips over the line ends
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - name: Plain Windows says how to set up WSL
+        shell: bash
+        run: |
+          npm ci
+          if npm start > said.txt 2>&1 < /dev/null; then cat said.txt; exit 1; fi
+          cat said.txt
+          grep -q "wsl --install" said.txt
+          rm -r node_modules said.txt
+      - run: wsl --install -d Ubuntu-24.04 --no-launch
+      - run: wsl -d Ubuntu-24.04 -u root -- bash .github/wsl.sh

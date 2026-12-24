@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -12,9 +12,8 @@ process.on("exit", () => rmSync(home, { recursive: true, force: true })); // las
 mkdirSync(folder, { recursive: true });
 mkdirSync(join(home, ".config/gh"), { recursive: true });
 writeFileSync(join(home, ".config/gh/hosts.yml"), "login"); writeFileSync(join(home, ".config/other"), "secret"); writeFileSync(join(home, ".bashrc"), "secret"); writeFileSync(join(area, "near"), "near");
-const { taskEnv, walledShell } = await import("../src/providers/wall.ts"), { areaOf, addWorkspace } = await import("../src/workspaces/index.ts");
-let skip: string | false = false;
-try { execFileSync("bwrap", ["--ro-bind", "/", "/", "true"], { stdio: "ignore" }); } catch { skip = "bwrap does not work here"; }
+const { taskEnv, walledShell, wallProblem } = await import("../src/providers/wall.ts"), { areaOf, addWorkspace } = await import("../src/workspaces/index.ts");
+const skip = wallProblem() || false, closed = /No such file|not permitted/;
 const sh = async (command: string) => (await promisify(execFile)(walledShell(area), [command], { cwd: folder, env: taskEnv })).stdout.trim();
 
 test("a task reaches its whole workspace", { skip }, async () => {
@@ -23,21 +22,30 @@ test("a task reaches its whole workspace", { skip }, async () => {
 });
 
 test("nothing else of the home folder, nor the shell's passwords, but the GitHub login", { skip }, async () => {
-  await assert.rejects(sh("cat ~/.bashrc"), /No such file/);
+  await assert.rejects(sh("cat ~/.bashrc"), closed); await assert.rejects(sh(`cat ${home}/.bashrc`), closed);
   assert.equal(await sh("cd ~/.config; ls; cat gh/hosts.yml"), "gh\nlogin");
-  await sh("ln -s ~/.bashrc link"); await assert.rejects(sh("cat link"), /No such file/);
+  await sh("ln -s ~/.bashrc link"); await assert.rejects(sh("cat link"), closed);
   await sh("echo gone > ~/.bashrc"); // lands in a throwaway home
   assert.equal(readFileSync(join(home, ".bashrc"), "utf8"), "secret");
-  assert.doesNotMatch(await sh("env; cat /proc/*/environ | tr '\\0' '\\n'"), /secret/);
-  const late = await promisify(execFile)(walledShell(area), ["env; cat /proc/*/environ"], { cwd: folder, env: { ...taskEnv, FROM_BASHRC: "secret" } }); assert.doesNotMatch(late.stdout, /secret/); assert.match(late.stdout, /^PATH=/m);
+  assert.doesNotMatch(await sh("env; cat /proc/*/environ | tr '\\0' '\\n'; ps -Eww -ax || true"), /secret/);
+  const late = await promisify(execFile)(walledShell(area), ["env; cat /proc/*/environ || true"], { cwd: folder, env: { ...taskEnv, FROM_BASHRC: "secret" } }); assert.doesNotMatch(late.stdout, /secret/); assert.match(late.stdout, /^PATH=/m);
 });
 
 test("a folder it may only look into can be read, not changed", { skip }, async () => {
   const guides = join(home, "guides"), run = async (command: string) => (await promisify(execFile)(walledShell(area, [guides, join(home, "not-there")]), [command], { cwd: folder, env: taskEnv })).stdout.trim();
   mkdirSync(guides); writeFileSync(join(guides, "SKILL.md"), "how");
   assert.equal(await run(`cat ${guides}/SKILL.md`), "how");
-  await assert.rejects(run(`echo x > ${guides}/SKILL.md`), /Read-only/);
+  await assert.rejects(run(`echo x > ${guides}/SKILL.md`), /Read-only|not permitted/);
   walledShell(area);
+});
+
+test("says what is wrong when bwrap is missing or blocked, and nothing when it works", { skip: skip || (process.platform !== "linux" && "bwrap is for Linux") }, () => {
+  const bin = join(home, "bin"), ask = (PATH?: string) => execFileSync(process.execPath, ["-e", `import(${JSON.stringify(new URL("../src/providers/wall.ts", import.meta.url).href)}).then((w) => console.log(w.wallProblem()))`], { env: { ...process.env, PATH: PATH ?? process.env.PATH }, encoding: "utf8" }).trim();
+  mkdirSync(bin); symlinkSync("/usr/bin/env", join(bin, "env"));
+  assert.equal(ask(), "");
+  assert.match(ask(bin), /bwrap is missing[^]*apt install bubblewrap/);
+  writeFileSync(join(bin, "bwrap"), "#!/bin/sh\necho 'setting up uid map: Permission denied' >&2; exit 1\n", { mode: 0o755 });
+  assert.match(ask(bin), /does not work here[^]*uid map: Permission denied/);
 });
 
 test("the area is the innermost workspace around a folder, or the folder itself without one", () => {

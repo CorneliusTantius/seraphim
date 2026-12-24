@@ -10,7 +10,7 @@ import type { Workspace } from "./types.ts";
 const FILE = "workspaces.json";
 const paths = () => readJson<string[]>(FILE, []);
 const isRepo = (path: string) => existsSync(join(path, ".git"));
-const own = realpathSync(SOURCE);
+const own = realpathSync.native(SOURCE); // native: on a Mac it also gives the name as it is on disk, which the wall goes by
 
 /** True when `path` is `folder` or somewhere in it. */
 export const within = (path: string, folder: string) => path === folder || path.startsWith(folder.endsWith(sep) ? folder : folder + sep);
@@ -24,7 +24,7 @@ export const readWorkspaces = (): Workspace[] => paths().map((path) => {
 
 export function addWorkspace({ path }: Record<string, unknown>) {
   const real = realFolder(path), known = paths();
-  if (within(realpathSync(DATA_DIR), real) || within(real, realpathSync(DATA_DIR))) throw new Refused(`That would let tasks reach your logins and ${APP.name}'s own data. Pick the folder with your projects.`);
+  if (within(realpathSync.native(DATA_DIR), real) || within(real, realpathSync.native(DATA_DIR))) throw new Refused(`That would let tasks reach your logins and ${APP.name}'s own data. Pick the folder with your projects.`);
   if (known.includes(real)) throw new Refused("That folder is already in the list");
   saveJson(FILE, [...known, real].sort());
   return readWorkspaces();
@@ -59,8 +59,8 @@ export function allowedFolder(path: string) {
 export function allowedFile(path: string, from = "/") {
   const full = resolve(from || "/", path.trim().replace(/^~(?=\/|$)/, homedir()));
   let real: string;
-  try { real = realpathSync(full); if (!statSync(real).isFile()) throw 0; } catch { throw new Refused(`There is no file ${full}`); }
-  if (![...paths(), own, join(realpathSync(DATA_DIR), "work")].some((w) => within(real, w))) throw new Refused(`${full} is not in a workspace`);
+  try { real = realpathSync.native(full); if (!statSync(real).isFile()) throw 0; } catch { throw new Refused(`There is no file ${full}`); }
+  if (![...paths(), own, join(realpathSync.native(DATA_DIR), "work")].some((w) => within(real, w))) throw new Refused(`${full} is not in a workspace`);
   return real;
 }
 
@@ -81,6 +81,6 @@ function fullPath(path: unknown) {
 
 function realFolder(path: unknown) {
   const full = fullPath(path);
-  try { if (statSync(full).isDirectory()) return realpathSync(full); } catch { /* said below */ }
+  try { if (statSync(full).isDirectory()) return realpathSync.native(full); } catch { /* said below */ }
   throw new Refused(`There is no folder ${full}`);
 }

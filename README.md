@@ -4,7 +4,11 @@ A chat page over two agent SDKs, each with its own untouched loop: the Claude Ag
 
 ## Start
 
-Needs Node 22.18 or newer, which runs TypeScript as it is.
+Needs Node 22.18 or newer, which runs TypeScript as it is, and something to keep tasks inside their workspace. `npm start` checks that this works, and says what to do if not.
+
+- Linux: `bwrap`, from the package `bubblewrap`.
+- macOS: its own sandbox, nothing to install. Tasks cannot read the keychain, so to let them push, sign in with `gh auth login --insecure-storage`.
+- Windows: run it inside WSL, as on Linux, and open the page in your Windows browser. Keep projects inside WSL too: tasks do not see the Windows drives, except for a workspace there.
 
 ```sh
 npm install
@@ -52,7 +56,7 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 - Outside its workspace it can also read the skills it may use, but not change them.
 - The one login it does get is that of the GitHub CLI (`gh`), so that it can push. It is told to push only when asked, but it can do whatever that login may do, in any of your repos.
 - That wall does not cover secrets inside the workspace, such as a `.env` file. The agent is only told not to print those. System files outside your home folder, the internet and servers on this computer stay open.
-- It needs Linux with `bubblewrap`. Without it a task's commands fail instead of running unprotected.
+- Where the wall does not work, a task's commands fail instead of running unprotected.
 - While a task runs, its agent says how many steps the request takes and which one it is at. The card shows them as dots.
 - The main agent says how hard a task is: easy, medium or hard. In Settings > General each of those can have a model; for one without, the main agent picks it, from the account of the default model only. Name a model in the chat, such as "use opus medium", and that is used instead. A follow-up stays on the model of its task.
 - The fallback, also in Settings > General, steps in when a model fails, for a task, an answer or the crew. With the same SDK it goes on in the same session. With the other one it starts a new session with the request, the commands run so far and the earlier reports, so what you work on then goes to that provider too. The card and the answer say when it did.
