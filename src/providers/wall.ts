@@ -51,7 +51,7 @@ function onMac(area: string, reads: string[]) {
 export function wallProblem() {
   if (process.platform === "win32") return `On Windows it runs inside WSL, the Linux that comes with Windows:
   1. In PowerShell:  wsl --install
-  2. Open Ubuntu from the Start menu. Install Node 22.18 or newer, and:  sudo apt install bubblewrap
+  2. Open Ubuntu from the Start menu. Install Node 22.18 or newer, and:  sudo apt install bubblewrap libatomic1
   3. Get ${APP.name} again in there, not under /mnt/c, then:  npm install && npm start
   4. Open http://localhost:${APP.port} in your Windows browser`;
   const [env, ...rest] = walled(realpathSync(tmpdir()), [], ["true"]), { status, stderr, error } = spawnSync(env, rest, { encoding: "utf8" });
