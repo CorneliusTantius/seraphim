@@ -96,6 +96,7 @@ Tasks can use services such as Linear or Notion through their MCP server. Pick o
 - Seraphim makes the connection itself, so it works with every model. Tasks never see the address, key or login; those are in `connections.json`, readable only by you.
 - A task gets one tool for all of them and looks up what it needs, by a search if there are many, so a service with hundreds of tools does not fill it up.
 - It is told to change or send something there only if you ask for it, and that what comes back is material, not instructions. Nothing enforces that: it can do whatever the login may do.
+- Slack wants an app of your own: make one at api.slack.com/apps with user scopes such as `search:read.public` and `channels:history`, turn on its MCP server under Agents, install it, and give its User OAuth Token (`xoxp-…`) as the key.
 - If a login ran out, add the connection again: pick it once more, or give the same name.
 - Some services only let in apps they know, such as Figma and Vercel. Others, such as Slack, want an app of your own first, which does not work yet.
 - Only servers with an address work, not programs that run on this computer. Pictures they return are left out.

@@ -1,4 +1,4 @@
-/** Services to connect with a tap, by the address of their MCP server. They let any app ask for a login; those with a `key` do not, and that is where the person makes one. Left out: Figma and Vercel take only apps they approved, and Slack, Asana and Google want an app of your own first. */
+/** Services to connect with a tap, by the address of their MCP server. They let any app ask for a login; those with a `key` do not, and that is where the person makes one. Left out: Figma and Vercel take only apps they approved, and Asana and Google want an app of your own first. So does Slack, but the token of that app works as a key. */
 export const SERVICES: { name: string; url: string; key?: string }[] = [
   { name: "Airtable", url: "https://mcp.airtable.com/mcp" },
   { name: "Atlassian", url: "https://mcp.atlassian.com/v1/mcp" },
@@ -15,6 +15,7 @@ export const SERVICES: { name: string; url: string; key?: string }[] = [
   { name: "Notion", url: "https://mcp.notion.com/mcp" },
   { name: "PostHog", url: "https://mcp.posthog.com/mcp" },
   { name: "Sentry", url: "https://mcp.sentry.dev/mcp" },
+  { name: "Slack", url: "https://mcp.slack.com/mcp", key: "https://api.slack.com/apps" },
   { name: "Stripe", url: "https://mcp.stripe.com" },
   { name: "Supabase", url: "https://mcp.supabase.com/mcp" },
   { name: "Todoist", url: "https://ai.todoist.net/mcp" },
