@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -51,6 +51,18 @@ test("a task works right in the workspace, and never commits by itself", async (
   assert.match(git(project, "status", "--porcelain"), /new/);
   assert.match(opened.at(-1)!.instructions, /real folder.*uncommitted[^]*lazy senior developer/);
   assert.equal(JSON.parse(readFileSync(join(home, ".seraphim/tasks.json"), "utf8")).at(-1).state, "done");
+});
+
+test("a task is given the AGENTS.md of its folder, or else the CLAUDE.md, but none from another workspace", async () => {
+  const folder = join(project, "guided"), told = async () => { await ended(await begin("nothing", folder)); return opened.at(-1)!.instructions; };
+  const other = join(home, "linked"); mkdirSync(other); addWorkspace({ path: other }); writeFileSync(join(other, "AGENTS.md"), "not for tasks");
+  mkdirSync(folder); symlinkSync(join(other, "AGENTS.md"), join(folder, "AGENTS.md"));
+  assert.doesNotMatch(await told(), /not for tasks|The project's (AGENTS|CLAUDE)/);
+  writeFileSync(join(folder, "CLAUDE.md"), "use tabs");
+  assert.match(await told(), /The project's CLAUDE\.md[^]*use tabs/);
+  rmSync(join(folder, "AGENTS.md")); writeFileSync(join(folder, "AGENTS.md"), "use spaces");
+  assert.match(await told(), /The project's AGENTS\.md[^]*use spaces/); assert.doesNotMatch(opened.at(-1)!.instructions, /use tabs/);
+  rmSync(folder, { recursive: true }); removeWorkspace({ path: other });
 });
 
 test("without a project it gets a folder of its own, kept only if something is in it", async () => {

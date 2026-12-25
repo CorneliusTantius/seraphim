@@ -48,6 +48,7 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 - You can send the next request meanwhile. The order never changes: a later answer does not push an earlier one down. If something is at work or new further up or down, a line above the message box says so, and takes you there.
 - If the main agent cannot write the answer, for example because the plan's limit is reached, the card shows the report itself.
 - A task on a project works right in its folder, and leaves its changes uncommitted unless you ask for a commit. The main agent picks the folder in its workspace. Anything not listed is refused. The source of Seraphim itself is always open, from the workspace it lies in, or from any if it lies in none. A folder that holds `~/.seraphim`, such as your whole home folder, cannot be listed.
+- It starts out knowing the `AGENTS.md` of that folder, or else its `CLAUDE.md`, and is told to read that of any other repo it changes.
 - Tasks that only look can share a folder. One that changes files has it to itself. Different repos can go on at once. A new project gets a new folder in a workspace, so several can be built side by side.
 - One task is one session. A follow-up on what a task did goes to the same agent, which remembers it, and gets a card under that request. Anything else is a new task. That also works after a restart of the server.
 - A task that needs no project gets an empty folder in `~/.seraphim/work`.

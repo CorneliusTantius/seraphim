@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { connectionsFor } from "../../access/connections/index.ts";
 import { providers } from "../../access/providers/index.ts";
 import type { Conversation, Tool } from "../../access/providers/types.ts";
-import { areaOf } from "../../access/workspaces/index.ts";
+import { allowedFile, areaOf, within } from "../../access/workspaces/index.ts";
 import { Refused } from "../../core/errors.ts";
 import { DATA_DIR } from "../../core/paths.ts";
 import { middle } from "../../core/text.ts";
@@ -37,9 +38,20 @@ export function openAgent(task: Task, key: string, place: string, goal: string, 
       steps.push(short); noteStep(log, short, call); noteSkills(task.rounds.at(-1)!, step, workspace);
     },
     onCompact: memory.compacted,
-    instructions: taskInstructions({ place, area, own, profile: profile.text, more: `${connections.told}${skillsFor(workspace)}${memory.start(`${task.title} ${goal}`)}` }),
+    instructions: taskInstructions({ place, area, own, profile: profile.text, more: `${own ? "" : guideOf(place, area)}${connections.told}${skillsFor(workspace)}${memory.start(`${task.title} ${goal}`)}` }),
   });
   return { key, conversation, memory, profile, place, own, workspace, steps, log };
+}
+
+/** What the project tells agents, so that none can forget to read it. One that is a link out of `area` is left out: the task could not read that itself. */
+function guideOf(place: string, area: string) {
+  for (const name of ["AGENTS.md", "CLAUDE.md"]) {
+    try {
+      const file = allowedFile(name, place);
+      if (within(file, area)) return `\n\nThe project's ${name}. It adds to what is said above and takes nothing away from it.\n----------\n${middle(readFileSync(file, "utf8").trim(), 20_000)}\n----------`;
+    } catch { /* it has none */ }
+  }
+  return "";
 }
 
 /** Its own word on how far it is stays out: the dots say that. */
