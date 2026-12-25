@@ -9,8 +9,8 @@ const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), project = join(h
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true }));
 mkdirSync(project);
-const { providers } = await import("../src/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts"), { addWorkspace } = await import("../src/workspaces/index.ts");
-const { continueTask, readTasks, startTask } = await import("../src/tasks/index.ts"), { newChat, readChat, sendMessage } = await import("../src/chat/index.ts"), { ask } = await import("../src/crew/ask.ts");
+const { providers } = await import("../src/providers/index.ts"), { modelsFor, readSettings, saveSettings } = await import("../src/settings/index.ts"), { addWorkspace } = await import("../src/workspaces/index.ts");
+const { continueTask, readTasks, startTask } = await import("../src/tasks/index.ts"), { newChat, pickChatModel, readChat, sendMessage } = await import("../src/chat/index.ts"), { ask } = await import("../src/crew/ask.ts"), { describeModels } = await import("../src/tasks/model.ts");
 
 /** Those in `down` fail, after a first step when they are asked to "begin". */
 const down = new Set<string>(), sent: { who: string; text: string; model: string; session?: string }[] = [];
@@ -60,59 +60,42 @@ test("a model the person names goes before everything, and a follow-up stays wit
   await assert.rejects(more(id, { model: "two/other", named: "yes" }), /cannot go on with this session/);
 });
 
-test("the fallback goes on in the same session, and the next request is for the first model again", async () => {
-  down.add("one/big");
-  const id = await begin({ goal: "begin" });
-  assert.equal((await ended(id)).error, "big is used up"); // none picked
-  await saveSettings({ what: "fallback", model: "one/small", thinking: "low" });
-  const round = await more(id, { goal: "begin again" });
-  assert.deepEqual([round.model, round.instead, round.error, round.report], ["one/small", { model: "one/big", thinking: "medium" }, undefined, "small did it"]);
-  assert.match(sent.findLast((s) => s.who === "task")!.text, /^You were cut off[^]*begin again/);
+test("a model that fails says so, and no other one steps in", async () => {
+  down.add("one/big"); const before = sent.length;
+  assert.equal((await ended(await begin({ goal: "begin" }))).error, "big is used up");
+  await assert.rejects(ask({ rules: "", prompt: "go", workspace: project, tools: [], picked: { model: "one/big", thinking: "low" } }), /big is used up/);
   down.clear();
-  assert.deepEqual([(await more(id)).model, readTasks().find((t) => t.id === id)!.rounds.at(-1)!.instead], ["one/big", undefined]);
-  down.add("one/big"); down.add("one/small");
-  assert.equal((await ended(await begin({}))).error, "big is used up\nThe fallback failed too: small is used up");
-  down.clear();
+  assert.deepEqual(new Set(sent.slice(before).map((s) => s.model.split(" ")[0])), new Set(["one/big"]));
 });
 
-test("a fallback of another SDK gets a session of its own and what happened so far, and keeps the task", async () => {
-  await saveSettings({ what: "fallback", model: "two/other", thinking: "low" });
-  const id = await begin({ goal: "first" }); await ended(id);
-  down.add("one/big");
-  assert.equal((await more(id, { goal: "begin second" })).report, "other did it");
-  const { text, session } = sent.findLast((s) => s.who === "task")!;
-  assert.match(text, /^Another agent began this[^]*Asked: first\nReport: big did it[^]*\$ touch half[^]*The request:\nbegin second/);
-  assert.deepEqual([session, readTasks().find((t) => t.id === id)!.session], [undefined, "two-session"]);
-  down.clear();
-  assert.equal((await more(id)).model, "two/other"); // the other SDK has the session now
+test("a workspace follows the main settings, but for what it has of its own", async () => {
+  const other = join(home, "other"); mkdirSync(other); addWorkspace({ path: other });
+  await saveSettings({ what: "hard", model: "one/big", thinking: "low" });
+  await saveSettings({ workspace: project, what: "hard", model: "one/small", thinking: "medium" });
+  assert.deepEqual([modelsFor(project).hard?.model, modelsFor(other).hard?.model, modelsFor(project).model], ["one/small", "one/big", "one/big"]);
+  assert.equal(await ran({ level: "hard" }), "one/small medium");
+  await saveSettings({ workspace: project, model: "two/other", thinking: "low" });
+  assert.deepEqual([modelsFor(project).model, modelsFor(other).model, readSettings().model], ["two/other", "one/big", "one/big"]);
+  assert.match(await describeModels(project), /Default: two\/other[^]*one\/small/);
+  for (const what of ["default", "hard"]) await saveSettings({ workspace: project, what, model: "", thinking: "" });
+  await saveSettings({ what: "hard", model: "one/plain", thinking: "" });
+  assert.deepEqual([modelsFor(project).model, modelsFor(project).hard?.model], ["one/big", "one/plain"]); // follows the main ones again
+  await assert.rejects(saveSettings({ workspace: "/etc", model: "one/big", thinking: "low" }), /not in the list/);
+  await assert.rejects(saveSettings({ model: "", thinking: "" }), { name: "Error" }); // the main default cannot be taken away
 });
 
-test("in the chat the fallback answers too, and the chat hears of it later", async () => {
-  const at = { workspace: project }, settled = async () => { while (readChat(at).live.length) await new Promise((r) => setTimeout(r, 2)); return readChat(at).messages; }, last = () => sent.findLast((s) => s.who === "lead")!;
-  await settled(); newChat(at);
-  sendMessage({ ...at, text: "hello" }); await settled();
-  down.add("one/big"); sendMessage({ ...at, text: "and now" });
-  const answer = (await settled()).at(-1)!;
-  assert.deepEqual([answer.text, answer.by, answer.error], ["other did it", "two/other", undefined]); // without what the first one had begun
-  assert.match(last().text, /The person: hello\nYour answer: big did it[^]*Now:\nand now[^]*read list_tasks/);
-  down.clear();
-  for (const heard of [true, false]) { sendMessage({ ...at, text: "back" }); await settled(); assert.equal(/another model did:[^]*The person: and now\nYour answer: other did it[^]*Now:\nback/.test(last().text), heard); }
-  assert.equal(last().model, "one/big medium");
-  await saveSettings({ what: "fallback", model: "one/small", thinking: "low" });
-  down.add("one/big"); sendMessage({ ...at, text: "same" });
-  assert.deepEqual([(await settled()).at(-1)!.text, last().model, last().text.startsWith("same")], ["small did it", "one/small low", true]);
-  down.add("one/small"); sendMessage({ ...at, text: "both" });
-  assert.match((await settled()).at(-1)!.error!, /big is used up\nThe fallback failed too: small is used up/);
-  down.clear(); newChat(at);
-});
-
-test("the crew falls back as well, but never does a thing twice", async () => {
-  const asked = { rules: "", prompt: "go", workspace: project, tools: [], picked: { model: "one/big", thinking: "low" } };
-  down.add("one/big");
-  assert.equal(await ask(asked), "small did it");
-  const open = providers.one.open; let saved = 0;
-  providers.one.open = (setup) => ({ ...open(setup), async send() { if (setup.tools !== "coding") await setup.tools[0].run({}); throw new Error("too late"); } });
-  await assert.rejects(ask({ ...asked, tools: [{ name: "save", description: "", fields: {}, run: async () => `${++saved}` }] }), /too late/);
-  assert.equal(saved, 1);
-  providers.one.open = open; down.clear();
+test("a model picked in a chat is for that chat only, until a new one", async () => {
+  const at = { workspace: project }, other = { workspace: join(home, "other") }, before = readSettings();
+  const said = async () => { while (readChat(at).live.length) await new Promise((r) => setTimeout(r, 2)); return sent.findLast((s) => s.who === "lead")!.model; };
+  await said(); newChat(at);
+  await assert.rejects(pickChatModel({ ...at, model: "one/nope", thinking: "low" }), /No connected account/);
+  assert.equal((await pickChatModel({ ...at, model: "one/small", thinking: "low" })).choice.model, "one/small");
+  sendMessage({ ...at, text: "hi" }); assert.equal(await said(), "one/small low");
+  assert.deepEqual([readSettings(), readChat(other).choice.model], [before, "one/big"]);
+  await pickChatModel({ ...at, model: "two/other", thinking: "low" }); // starts over, and keeps the pick
+  sendMessage({ ...at, text: "hi" }); assert.equal(await said(), "two/other low");
+  assert.equal(readChat(at).choice.model, "two/other");
+  const again: typeof import("../src/chat/index.ts") = await import(`../src/chat/index.ts?${"apart"}`);
+  assert.equal(again.readChat(at).choice.model, "two/other"); // also after a restart
+  assert.equal(newChat(at).choice.model, "one/big");
 });

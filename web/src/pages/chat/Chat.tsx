@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { APP } from "../../../../src/core/app";
 import type { Chat as Saved } from "../../../../src/chat/types";
-import type { Account, Model } from "../../../../src/providers/types";
-import type { Settings } from "../../../../src/settings/types";
+import type { Account } from "../../../../src/providers/types";
 import type { Workspace } from "../../../../src/workspaces/types";
 import { Bar } from "../../components/bar/Bar";
 import { Icon } from "../../components/icon/Icon";
@@ -16,19 +15,19 @@ import { modelName, ModelPicker } from "./ModelPicker";
 import { Switcher } from "./Switcher";
 import "./chat.css";
 
-type Props = { workspace: string; workspaces: Workspace[]; onSwitch: (path: string) => void; settings?: Settings; connected?: Account[]; onPick: (model?: Model, thinking?: string) => Promise<void>; onSettings: (tab?: "Accounts") => void };
+type Props = { workspace: string; workspaces: Workspace[]; onSwitch: (path: string) => void; connected?: Account[]; onSettings: (tab?: "Accounts") => void };
 
 /** The chat of one workspace. Another one gets a page of its own, so nothing of this one is left on it. */
-export function Chat({ workspace, workspaces, onSwitch, settings, connected, onPick, onSettings }: Props) {
+export function Chat({ workspace, workspaces, onSwitch, connected, onSettings }: Props) {
   const { data, error, reload } = usePolling<Saved>(`/api/chat?workspace=${encodeURIComponent(workspace)}`, (chat) => (chat?.live.length ? 300 : chat?.messages.some((m) => isOn(m.task)) ? 1000 : 2000));
   const [sending, setSending] = useState(false), live = data?.live ?? [], busy = sending || !!live.length;
   const [failed, setFailed] = useState(""), [clearing, setClearing] = useState(false);
   const box = useRef<HTMLElement>(null), atEnd = useRef(true);
-  const messages = data?.messages ?? [];
+  const messages = data?.messages ?? [], choice = data?.choice;
   const [seen, setSeen] = useState<number[]>([]); // the answers on the screen
   const fresh = messages.flatMap((m) => (m.fresh ? [m.id] : [])), unseen = fresh.filter((i) => !seen.includes(i)), working = messages.flatMap((m) => (isOn(m.task) && !seen.includes(m.id) ? [m.id] : []));
-  const usable = connected ? connected.some((a) => a.models.some((m) => m.id === settings?.model)) : !!settings?.model; // while it loads, trust the last choice
-  const none = !!connected && !connected.length, startsOver = !!messages.length && usable && settings!.model.split("/")[0] !== data!.sdk;
+  const usable = connected ? connected.some((a) => a.models.some((m) => m.id === choice?.model)) : !!choice?.model; // while it loads, trust the last choice
+  const none = !!connected && !connected.length, startsOver = !!messages.length && usable && choice!.model.split("/")[0] !== data!.sdk;
 
   useEffect(() => { // follow the answer, unless the reader scrolled up or just opened something
     let opened = false, room = 0; // how far down it went when the page last looked: what came in since is not the reader scrolling up
@@ -86,8 +85,8 @@ export function Chat({ workspace, workspaces, onSwitch, settings, connected, onP
       )}
       <main ref={box} class="talk" tabIndex={0}>
         <div class="column" role="log" aria-label="Chat" aria-busy={busy}>
-          {messages.map((m, i) => <Message key={m.id} message={m} nameOf={(id) => modelName(connected, id)} finished={finished(i)} live={live.includes(m.id)} onPick={(text) => void send(text, m.id)} onStop={stop} onConclude={(concluded) => void call("/api/chat/conclude", { id: m.id, concluded })} />)}
-          {data && settings && !messages.length && (
+          {messages.map((m, i) => <Message key={m.id} message={m} workspace={workspace} nameOf={(id) => modelName(connected, id)} finished={finished(i)} live={live.includes(m.id)} onPick={(text) => void send(text, m.id)} onStop={stop} onConclude={(concluded) => void call("/api/chat/conclude", { id: m.id, concluded })} />)}
+          {data && !messages.length && (
             <div class="empty">
               <h2>{none ? "Connect an account to start" : "What's on your mind?"}</h2>
               {none && <button type="button" class="button primary" onClick={() => onSettings("Accounts")}>Get started</button>}
@@ -97,7 +96,7 @@ export function Chat({ workspace, workspaces, onSwitch, settings, connected, onP
       </main>
       {!!(unseen.length || working.length) && <button type="button" class="button away" onClick={jump}>{[working.length && `${working.length} working`, unseen.length && `${unseen.length} new`].filter(Boolean).join(" · ")}</button>}
       <Composer draft={workspace} busy={busy} note={startsOver ? "This model can't read the current chat, so your next message starts a new one." : ""} problem={failed || error} onSend={send} onStop={() => void call("/api/chat/stop")}>
-        {settings && (none ? <button type="button" class="button quiet" onClick={() => onSettings("Accounts")}>Connect an account</button> : <ModelPicker choice={settings} connected={connected} onPick={(m, thinking) => void onPick(m, thinking).then(() => setFailed(""), (e: Error) => setFailed(e.message))} />)}
+        {choice && (none ? <button type="button" class="button quiet" onClick={() => onSettings("Accounts")}>Connect an account</button> : <ModelPicker choice={choice} connected={connected} onPick={(next) => void call("/api/chat/model", next)} />)}
       </Composer>
     </>
   );

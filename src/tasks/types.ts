@@ -1,4 +1,3 @@
-import type { Choice } from "../settings/types.ts";
 import type { Opened } from "../skills/types.ts";
 
 /** How far its agent says it is: at which `step` `of` how many, and what that is. */
@@ -8,8 +7,6 @@ export type Round = {
   /** What a follow-up is called; the first round goes by the title of the task. */
   title?: string;
   goal: string; model: string; thinking: string; version: string;
-  /** What it was meant to run on, if that failed and the fallback took over. */
-  instead?: Choice;
   startedAt: number; endedAt?: number;
   /** The last thing its agent wrote; once it is done, the report. */
   report: string; error?: string;

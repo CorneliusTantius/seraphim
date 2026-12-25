@@ -12,7 +12,7 @@ import { buildSkill } from "../crew/builder.ts";
 import { afterTask } from "../crew/index.ts";
 import { memoryFor } from "../memory/index.ts";
 import { providers, split } from "../providers/index.ts";
-import { fallbackFor, readSettings } from "../settings/index.ts";
+import { readSettings } from "../settings/index.ts";
 import type { Choice } from "../settings/types.ts";
 import { skillFolders, skillsFor, skillsOpened } from "../skills/index.ts";
 import { allowedFolder, areaOf, folderToWorkIn, isOwnSource, isWorkspace, within } from "../workspaces/index.ts";
@@ -37,12 +37,12 @@ export const onTask = (listener: typeof told) => { told = listener; cutOff.splic
 export const readTasks = (): readonly Task[] => tasks;
 
 export const describeTasks = (workspace: string) => tasks.filter((t) => t.workspace === workspace).slice(-10).map((t) =>
-  [`Task ${t.id} "${t.title}": ${t.state}${goesOn(t) ? "" : ", cannot be continued"}`, t.folder && `in ${t.folder}`, ...t.rounds.slice(-3).flatMap((r) => [`Asked: ${r.goal}`, `Model: ${r.model} ${r.thinking}${r.instead ? `, the fallback, since ${r.instead.model} failed` : ""}`, r.error && `Error: ${r.error}`, `Report: ${middle(r.report, 1500) || "none yet"}`, r.verdict && `A judge gave it ${r.verdict.score} of 5: ${r.verdict.why}`])].filter(Boolean).join("\n")).join("\n\n") || "No tasks yet";
+  [`Task ${t.id} "${t.title}": ${t.state}${goesOn(t) ? "" : ", cannot be continued"}`, t.folder && `in ${t.folder}`, ...t.rounds.slice(-3).flatMap((r) => [`Asked: ${r.goal}`, `Model: ${r.model} ${r.thinking}`, r.error && `Error: ${r.error}`, `Report: ${middle(r.report, 1500) || "none yet"}`, r.verdict && `A judge gave it ${r.verdict.score} of 5: ${r.verdict.why}`])].filter(Boolean).join("\n")).join("\n\n") || "No tasks yet";
 
 /** Starts a task with an agent of its own and returns without waiting for it. The text is for the main agent of `workspace`, which asked. */
 export async function startTask({ title, goal, folder, only_reads, ...asked }: Record<string, string | undefined>, workspace: string) {
   if (!title?.trim() || !goal?.trim()) throw new Refused("A task needs a title and a goal");
-  const choice = await pickModel(asked);
+  const choice = await pickModel(asked, workspace);
   const id = (tasks.at(-1)?.id ?? 0) + 1, place = folder?.trim() ? folderToWorkIn(folder) : ownFolder(id), reads = isYes(only_reads);
   const area = areaOf(place);
   if (folder?.trim() && area !== workspace && isWorkspace(area)) throw new Refused(`${place} belongs to the workspace ${area}, which has a chat of its own. The person can switch to it at the top of the page.`);
@@ -91,7 +91,7 @@ Your last message is the guide itself and nothing else, for an agent that has ne
 
 /** Another request for the agent of an earlier task, in the same session. With `skill`, what the person said about it, the answer is made into one. */
 export async function continueTask({ task: id, title, goal, only_reads, ...asked }: Record<string, string | undefined>, workspace: string, skill?: string) {
-  const task = find(Number(id), workspace), reads = isYes(only_reads), picked = await pickModel(asked, usual(task));
+  const task = find(Number(id), workspace), reads = isYes(only_reads), picked = await pickModel(asked, workspace, usual(task));
   if (!goal?.trim()) throw new Refused("Say what to do next");
   if (running.has(task.id) || task.state === "waiting") throw new Refused("It is still working. Continue it when it is done.");
   if (!goesOn(task)) throw new Refused("Its session is over. Start a new task, and put what matters from the old report in the goal.");
@@ -102,11 +102,8 @@ export async function continueTask({ task: id, title, goal, only_reads, ...asked
   return `Task ${task.id} ${begun(task)}, in the same session. ${QUIET}`;
 }
 
-/** A follow-up runs on what the task was meant to, also after the fallback had to step in, unless that left the session with another SDK. */
-function usual(task: Task): Choice {
-  const { model, thinking, instead } = task.rounds.at(-1)!;
-  return instead && split(instead.model).key === split(model).key ? instead : { model, thinking };
-}
+/** A follow-up stays on the model of its task. */
+const usual = (task: Task): Choice => { const { model, thinking } = task.rounds.at(-1)!; return { model, thinking }; };
 
 const QUIET = "The person sees a card for it, with its title. Do not say what you started or are doing: if there is nothing else to tell, your whole answer is the one word Started.";
 const begun = (task: Task) => (task.state === "waiting" ? "waits for others to finish and then starts by itself" : "has started");
@@ -124,31 +121,13 @@ export function startWaiting() {
   }
 }
 
-/** The fallback goes on with a task whose model failed, such as when a plan is used up. One of another SDK gets a new session, and is told what happened so far. */
-function takeOver(task: Task, agent: Agent, next: Choice, goal: string) {
-  const { key } = split(next.model), { steps } = agent, round = task.rounds.at(-1)!;
-  round.instead = { model: round.model, thinking: round.thinking }; round.model = next.model; round.thinking = next.thinking;
-  if (key === agent.key) return { agent, text: steps.length ? `You were cut off in the middle of this. What you did is still there, so look at it first and then finish.\n\n${goal}` : goal };
-  agent.conversation.close(); task.session = undefined;
-  const other = agentFor(task, key, agent.place, goal), before = task.rounds.slice(-4, -1).map((r) => `Asked: ${r.goal}\nReport: ${middle(r.report, 2000)}`);
-  other.steps.push(...steps);
-  if (!before.length && !steps.length) return { agent: other, text: goal };
-  return { agent: other, text: `Another agent began this and could not go on, so you take over. What it did is still there: look at it first and then finish.\n\n${[...before, steps.length && `What it ran for the last request, and what came out:\n${middle(steps.join("\n"), 20_000)}`].filter(Boolean).join("\n\n")}\n\nThe request:\n${goal}` };
-}
-
 function work(task: Task, agent: Agent, choice: Choice, goal: string, reads: boolean, title?: string, skill?: string) {
   const { place, own, workspace } = agent;
   const round: Round = { title, goal, ...choice, version: "", startedAt: Date.now(), report: "", reads }, stop = new AbortController();
   task.rounds.push(round); task.state = "waiting"; task.folder = place;
-  const send = (text: string) => agent.conversation.send(agent.memory.addTo(reads ? `${text}\n\nThis request is only for looking: change no files.` : text), split(round.model).id, round.thinking, (part, starts) => { round.report = starts ? part : round.report + part; }, stop.signal);
   const run = () => (async () => {
     round.version = await promisify(execFile)("git", ["-C", SOURCE, "describe", "--always", "--dirty"]).then((r) => r.stdout.trim(), () => "");
-    if (!stop.signal.aborted) await send(goal).catch(async (e: Error) => {
-      const next = fallbackFor(round.model);
-      if (!next || stop.signal.aborted) throw e;
-      const taken = takeOver(task, agent, next, goal); agent = taken.agent; save();
-      await send(taken.text).catch((also: Error) => { throw new Error(`${e.message}\nThe fallback failed too: ${also.message}`); });
-    });
+    if (!stop.signal.aborted) await agent.conversation.send(agent.memory.addTo(reads ? `${goal}\n\nThis request is only for looking: change no files.` : goal), split(round.model).id, round.thinking, (part, starts) => { round.report = starts ? part : round.report + part; }, stop.signal);
     if (skill !== undefined && !stop.signal.aborted) round.report = await buildSkill({ draft: round.report, note: skill }, { model: round.model, thinking: round.thinking }, workspace, stop.signal);
   })()
     .then(() => { task.state = stop.signal.aborted ? "stopped" : "done"; }, (e: Error) => { task.state = stop.signal.aborted ? "stopped" : "failed"; if (!stop.signal.aborted) round.error = e.message; })

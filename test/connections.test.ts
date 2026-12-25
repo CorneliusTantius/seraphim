@@ -12,7 +12,7 @@ process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
 mkdirSync(work); mkdirSync(play);
 const { addWorkspace } = await import("../src/workspaces/index.ts"), { providers } = await import("../src/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
-const { SERVICES } = await import("../src/connections/services.ts"), { addConnection, connectionsFor, listConnections, readConnections, removeConnection, shareConnection } = await import("../src/connections/index.ts"), { startTask } = await import("../src/tasks/index.ts");
+const { SERVICES } = await import("../src/connections/services.ts"), { addConnection, connectable, connectionsFor, listConnections, readConnections, removeConnection, shareConnection } = await import("../src/connections/index.ts"), { startTask } = await import("../src/tasks/index.ts");
 addWorkspace({ path: work }); addWorkspace({ path: play });
 
 /** A small MCP server: /key wants a key, /login a sign-in, /open nothing. */
@@ -94,11 +94,11 @@ test("with many tools it gets their names, and finds the right one by a few word
 });
 
 test("only the workspaces it is for can use it, and taking it away counts at once", async () => {
-  assert.deepEqual(connectionsFor(play), { tools: [], told: "" }); assert.match(listConnections(play), /None for this/);
+  assert.deepEqual(connectionsFor(play), { tools: [], told: "" }); assert.match(listConnections(play), /workspace: none\n[^]*Shop, /); assert.equal(connectable("shop", play), "Shop"); // one of another workspace only has to be allowed
   const [tool] = connectionsFor(work).tools;
   assert.deepEqual(shareConnection({ name: "Shop", workspaces: [play, "/etc"] })[0].workspaces, [play]);
   await assert.rejects(tool.run({ connection: "Shop" }), /no such connection/);
-  assert.equal(listConnections(play), "Shop");
+  assert.match(listConnections(play), /workspace: Shop\n/); assert.throws(() => connectable("shop", play), /already connected/); assert.throws(() => connectable("Linear", ""), /no workspace/);
 });
 
 test("signing in works by itself and by pasting, and two tasks renew it only once", async () => {

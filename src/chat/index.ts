@@ -1,9 +1,9 @@
 import { APP } from "../core/app.ts";
 import { Refused } from "../core/errors.ts";
 import { readJson, saveJson } from "../core/json.ts";
-import { providers, split } from "../providers/index.ts";
+import { checkChoice, providers, split } from "../providers/index.ts";
 import type { Conversation, OnText } from "../providers/types.ts";
-import { fallbackFor, readSettings } from "../settings/index.ts";
+import { modelsFor } from "../settings/index.ts";
 import type { Choice } from "../settings/types.ts";
 import { onTask, readTasks, stopTask } from "../tasks/index.ts";
 import type { Task } from "../tasks/types.ts";
@@ -16,7 +16,8 @@ import type { Chat, Message, Shown } from "./types.ts";
 
 /** One chat for each workspace, by its path. Without any workspace there is one under "". Each goes on after a restart, until the person starts a new one. */
 const FILE = "chats.json";
-type Saved = { messages: Message[]; model?: string; thinking?: string; session?: string; live?: number[]; ended?: { id: number; text: string; report: string }[] };
+/** `picked` is the model the person chose in this chat. Without one it goes by the settings. */
+type Saved = { messages: Message[]; picked?: Choice; model?: string; thinking?: string; session?: string; live?: number[]; ended?: { id: number; text: string; report: string }[] };
 const chats = new Map<string, ReturnType<typeof openChat>>();
 const save = (): void => saveJson(FILE, Object.fromEntries([...chats].map(([workspace, chat]) => [workspace, chat.saved()])));
 
@@ -50,11 +51,17 @@ export function stopAnswer(from: Record<string, unknown>): Chat { chatOf(asked(f
 export function sawAnswers(from: Record<string, unknown>): Chat { chatOf(asked(from)).saw(from.ids); return readChat(from); }
 /** The person is finished with the card of a task, or after all not. */
 export function concludeCard(from: Record<string, unknown>): Chat { chatOf(asked(from)).conclude(from.id, from.concluded === true); return readChat(from); }
+/** Which model answers in this chat. The settings stay as they are. */
+export async function pickChatModel({ model, thinking, ...from }: Record<string, unknown>): Promise<Chat> {
+  await checkChoice(model, thinking);
+  chatOf(asked(from)).pick({ model, thinking } as Choice);
+  return readChat(from);
+}
 export function newChat(from: Record<string, unknown>): Chat { chatOf(asked(from)).clear(); return readChat(from); }
 export function stopTaskOf(from: Record<string, unknown>): Chat { stopTask(from); return readChat(from); }
 
 function openChat(workspace: string, saved: Saved) {
-  let { messages, session, ended = [] } = saved; // `ended` is what finished tasks have to say, kept until it is passed on
+  let { messages, picked, session, ended = [] } = saved; // `ended` is what finished tasks have to say, kept until it is passed on
   let current: { key: string; conversation: Conversation; id: string; thinking: string } | undefined, running: AbortController | undefined;
   let writing: Message | undefined, queue: { text: string; message: Message }[] = []; // what the person sent while another answer was being written
   const memory = memoryFor(workspace);
@@ -73,8 +80,11 @@ function openChat(workspace: string, saved: Saved) {
   const live = () => [writing, ...queue.map((q) => q.message)].flatMap((m) => (m ? [m.id] : []));
   const fill = (from: Message["from"], text: string): Message => ({ id: Math.max(0, ...messages.map((m) => m.id)) + 1, from, text });
 
+  /** The default of the workspace, unless the person picked another model in this chat. */
+  const choice = (): Choice => { const { model, thinking } = picked ?? modelsFor(workspace); return { model, thinking }; };
+
   function read() {
-    return { messages: messages.map((m): Shown => ({ ...m, task: card(taskOf(m), m.task?.round) })), live: live(), sdk: current?.key };
+    return { messages: messages.map((m): Shown => ({ ...m, task: card(taskOf(m), m.task?.round) })), live: live(), sdk: current?.key, choice: choice() };
   }
 
   /** The person has had these on the screen. */
@@ -102,12 +112,12 @@ function openChat(workspace: string, saved: Saved) {
 
   function send(text: unknown, about?: unknown) {
     if (typeof text !== "string" || !text.trim()) throw new Refused("Write a message first");
-    const { model, thinking } = readSettings();
-    if (!model) throw new Refused("Pick a model in Settings first");
+    const { model, thinking } = choice();
+    if (!model) throw new Refused("Pick a model first");
     const { key, id } = split(model);
     if (current && current.key !== key) { // each SDK keeps its own history
       if (running) throw new Refused("Still answering the last message");
-      clear();
+      const kept = picked; clear(); picked = kept;
     }
     current = { key, conversation: current?.conversation ?? open(key, text), id, thinking };
     const busy = live();
@@ -129,17 +139,12 @@ function openChat(workspace: string, saved: Saved) {
 
   /** `passing` are the reports in the prompt. The person never sees those, so they stand in when the answer about them fails. */
   function answer(prompt: string, message: Message, passing: typeof ended = []) {
-    const { key, conversation, id, thinking } = current!, stop = (running = new AbortController()), missed = messages.filter((m) => m.aside);
+    const { conversation, id, thinking } = current!, stop = (running = new AbortController());
     const onText: OnText = (part, starts) => { message.text += starts && message.text ? `\n\n${part}` : part; };
     writing = message; message.text = "";
-    delete message.show; delete message.error; delete message.old; delete message.by;
+    delete message.show; delete message.error; delete message.old;
     save();
-    void conversation.send(memory.addTo(missed.length ? `While you could not answer, another model did:\n\n${transcript(missed)}\n\nNow:\n${prompt}` : prompt), id, thinking, onText, stop.signal)
-      .then(() => { for (const m of missed) delete m.aside; }, async (e: Error) => {
-        const next = fallbackFor(`${key}/${id}`);
-        if (!next || stop.signal.aborted) throw e;
-        await fallBack(next, prompt, message, onText, stop.signal).catch((also: Error) => { throw new Error(`${e.message}\nThe fallback failed too: ${also.message}`); });
-      })
+    void conversation.send(memory.addTo(prompt), id, thinking, onText, stop.signal)
       .catch((e: Error) => { if (!stop.signal.aborted) message.error = e.message; })
       .finally(() => {
         if (running !== stop) return; // a new chat
@@ -151,19 +156,6 @@ function openChat(workspace: string, saved: Saved) {
         save(); next();
       });
   }
-
-  /** Has the fallback write this one answer. One of another SDK cannot read the chat, so it is given the end of it. */
-  async function fallBack({ model, thinking }: Choice, prompt: string, message: Message, onText: OnText, stop: AbortSignal) {
-    const { key, id } = split(model), again = `${prompt}\n\n(An answer to this was begun and cut off. What it started goes on, so read list_tasks before you start anything.)`;
-    message.text = ""; message.by = model; delete message.show;
-    if (key === current!.key) return current!.conversation.send(again, id, thinking, onText, stop);
-    message.aside = true;
-    const other = providers[key].open(leadSetup(workspace, memoryFor(workspace).start(prompt), () => {}, show)), before = transcript(messages.slice(0, messages.indexOf(message)).filter((m) => m.from === "ai" && m.text).slice(-10));
-    try { await other.send(before ? `The chat so far:\n\n${before}\n\nNow:\n${again}` : again, id, thinking, onText, stop); } finally { other.close(); }
-  }
-
-  /** These answers, each with what it was about. */
-  const transcript = (answers: Message[]) => answers.map((m) => `${m.task ? `The card of the task "${card(taskOf(m), m.task.round)?.title}"` : `The person: ${middle(messages[messages.indexOf(m) - 1]?.text ?? "", 1500)}`}\nYour answer: ${middle(m.text, 1500)}`).join("\n\n");
 
   /** A task is new or goes on, and gets a card, or it ends. */
   function hear(task: Task): void {
@@ -186,7 +178,7 @@ function openChat(workspace: string, saved: Saved) {
     const passing = ended.filter((e) => e.id === message.task!.id), at = messages.indexOf(message), from = messages.findLastIndex((m, i) => i < at && m.from === "you");
     const next = messages.findIndex((m, i) => i > at && m.from === "you"), others = messages.slice(from + 1, next < 0 ? undefined : next).filter((m) => m.task && m !== message).map((m) => `"${card(taskOf(m), m.task!.round)?.title}" (${atWork(m) ? "still at work" : "done"})`);
     if (!current) {
-      const { model, thinking } = readSettings();
+      const { model, thinking } = choice();
       if (!model) return;
       const { key, id } = split(model);
       current = { key, conversation: open(key, passing[0].text), id, thinking };
@@ -200,14 +192,14 @@ If a restart cut the task off, ask whether to go on with it. Because of this not
   function clear() {
     running?.abort();
     current?.conversation.close();
-    messages = messages.filter(atWork); ended = []; queue = []; session = current = running = writing = undefined;
+    messages = messages.filter(atWork); ended = []; queue = []; picked = session = current = running = writing = undefined;
     save();
   }
 
   return {
-    read, send, saw, conclude, clear, hear, next, stop: () => running?.abort(),
+    read, send, pick: (next: Choice) => { picked = next; save(); }, saw, conclude, clear, hear, next, stop: () => running?.abort(),
     state: () => (running || messages.some(atWork) ? "working" as const : messages.some((m) => m.fresh) ? "new" as const : undefined),
-    saved: (): Saved => ({ messages, model: current && `${current.key}/${current.id}`, thinking: current?.thinking, session, live: live(), ended }),
+    saved: (): Saved => ({ messages, picked, model: current && `${current.key}/${current.id}`, thinking: current?.thinking, session, live: live(), ended }),
   };
 }
 
@@ -216,8 +208,8 @@ function isOn(t: Task) { return t.state === "running" || t.state === "waiting"; 
 /** As it was in that round: a later one has a card of its own. */
 function card(task: Task | undefined, round = 0) {
   if (!task) return;
-  const { id, state, rounds } = task, { title = task.title, startedAt, endedAt, error, model, thinking, instead, progress } = rounds[round];
-  return { id, title, state: round === rounds.length - 1 ? state : error ? "failed" as const : "done" as const, startedAt, endedAt, model, thinking, instead: instead?.model, progress };
+  const { id, state, rounds } = task, { title = task.title, startedAt, endedAt, error, model, thinking, progress } = rounds[round];
+  return { id, title, state: round === rounds.length - 1 ? state : error ? "failed" as const : "done" as const, startedAt, endedAt, model, thinking, progress };
 }
 
 function note(t: Task) {

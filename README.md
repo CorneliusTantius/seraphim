@@ -59,7 +59,8 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 - Where the wall does not work, a task's commands fail instead of running unprotected.
 - While a task runs, its agent says how many steps the request takes and which one it is at. The card shows them as dots.
 - The main agent says how hard a task is: easy, medium or hard. In Settings > General each of those can have a model; for one without, the main agent picks it, from the account of the default model only. Name a model in the chat, such as "use opus medium", and that is used instead. A follow-up stays on the model of its task.
-- The fallback, also in Settings > General, steps in when a model fails, for a task, an answer or the crew. With the same SDK it goes on in the same session. With the other one it starts a new session with the request, the commands run so far and the earlier reports, so what you work on then goes to that provider too. The card and the answer say when it did.
+- A workspace follows those settings. Open it in Settings > General > Workspaces to give it a default, easy, medium or hard model of its own.
+- A model picked in the chat is for that chat only, until New chat. If a model fails, the card or answer says so and no other one steps in.
 - Every task is kept in `tasks.json`: each request with its model, time, result and the commit of Seraphim that ran it, so that a change to Seraphim can be judged by what came out before and after.
 
 ## Memory
@@ -88,7 +89,7 @@ A skill is a guide for one kind of work, so that the next time does not start fr
 
 ## Connections
 
-Tasks can use services such as Linear or Notion through their MCP server. Pick one in Settings > Connections and sign in, or add any other by its address. The ones to pick from are in `src/connections/services.ts`.
+Tasks can use services such as Linear or Notion through their MCP server. Pick one in Settings > Connections and sign in, or add any other by its address. The ones to pick from are in `src/connections/services.ts`. When a request needs one that is not connected, Seraphim can offer it in the chat with a button to sign in.
 
 - You pick the workspaces whose tasks may use it. A new one starts in the workspace that is open.
 - Only tasks can use them. The main agent hands the work over, and sees only the report.

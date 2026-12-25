@@ -1,5 +1,5 @@
 import type { IncomingMessage } from "node:http";
-import { concludeCard, newChat, readChat, sawAnswers, sendMessage, stopAnswer, stopTaskOf } from "../chat/index.ts";
+import { concludeCard, newChat, pickChatModel, readChat, sawAnswers, sendMessage, stopAnswer, stopTaskOf } from "../chat/index.ts";
 import { addConnection, readConnections, removeConnection, shareConnection } from "../connections/index.ts";
 import { listAccounts, listLimits } from "../providers/index.ts";
 import { Refused } from "../core/errors.ts";
@@ -49,6 +49,7 @@ async function route(call: string, req: IncomingMessage): Promise<unknown> {
   if (call === "POST /api/skills/delete") return deleteSkill(await json(req));
   if (call === "GET /api/chat") return readChat(Object.fromEntries(new URL(req.url ?? "/", "http://x").searchParams));
   if (call === "POST /api/chat") return sendMessage(await json(req, 200_000));
+  if (call === "POST /api/chat/model") return pickChatModel(await json(req));
   if (call === "POST /api/chat/stop") return stopAnswer(await json(req));
   if (call === "POST /api/chat/seen") return sawAnswers(await json(req));
   if (call === "POST /api/chat/conclude") return concludeCard(await json(req));

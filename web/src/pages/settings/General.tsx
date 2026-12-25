@@ -18,7 +18,7 @@ export function General({ settings, onTasks, ...models }: GeneralProps) {
       <p class="dim">More than this wait in line. Each one at work uses your plan.</p>
       {failed && <p class="danger" role="alert">{failed}</p>}
       <hr />
-      <Workspaces />
+      <Workspaces settings={settings} {...models} />
     </>
   );
 }

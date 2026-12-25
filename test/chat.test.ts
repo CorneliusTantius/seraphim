@@ -80,7 +80,7 @@ test("another provider starts over, and so does a new chat while one is answerin
   await saveSettings({ model: "two/plain", thinking: "" });
   sendMessage({ text: "wait" });
   assert.deepEqual([readChat({}).messages.length, readChat({}).sdk, closed.length], [2, "two", 2]);
-  assert.deepEqual(newChat({}), { messages: [], live: [], sdk: undefined, elsewhere: {} });
+  assert.deepEqual(newChat({}), { messages: [], live: [], sdk: undefined, choice: { model: "two/plain", thinking: "" }, elsewhere: {} });
   sendMessage({ text: "hi" });
   assert.equal((await settled())[1].text, "two plain  hi");
 });
@@ -169,6 +169,10 @@ test("each workspace has a chat of its own, and tells when something is new in a
   assert.equal(readChat({ workspace: b }).messages.length, 2);
   const again: typeof import("../src/chat/index.ts") = await import(`../src/chat/index.ts?${"apart"}`);
   assert.deepEqual([a, b].map((workspace) => again.readChat({ workspace }).messages.length), [0, 2]);
+  sendMessage({ workspace: a, text: "wait" }); const offer = (lines: string) => leadTools.at(-1)!.find((t) => t.name === "show")!.run({ kind: "connect", lines });
+  await offer("linear\nNotion"); await assert.rejects(offer("Acme"), /cannot be connected with a tap/); stopAnswer({ workspace: a });
+  assert.deepEqual((await done(a)).messages.at(-1)!.show, [{ kind: "connect", services: ["Linear", "Notion"] }]);
+  newChat({ workspace: a });
   removeWorkspace({ path: b });
   assert.throws(() => sendMessage({ workspace: b, text: "hi" }), /not in the list/);
 });
@@ -189,7 +193,7 @@ test("the chat goes on after a restart, and one cut off in the middle says so", 
   const { onTask }: typeof import("../src/tasks/index.ts") = await import(`../src/tasks/index.ts?${"after"}`), cut: string[] = [];
   onTask((t) => cut.push(`${t.title} ${t.state} ${t.rounds.at(-1)!.error}`)); assert.deepEqual(cut, ["long stopped Seraphim was restarted"]);
   stopTask({ id, workspace: "" }); second.newChat({}); newChat({});
-  assert.deepEqual((await start("third")).readChat({}), { messages: [], live: [], sdk: undefined, elsewhere: {} });
+  assert.deepEqual((await start("third")).readChat({}), { messages: [], live: [], sdk: undefined, choice: { model: "two/plain", thinking: "" }, elsewhere: {} });
 });
 
 test("a note that was not passed on yet is still passed on after a restart", async () => {

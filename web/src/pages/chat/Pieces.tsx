@@ -3,6 +3,7 @@ import type { Piece, ShownFile } from "../../../../src/chat/types";
 import { Icon } from "../../components/icon/Icon";
 import { Markdown } from "../../components/markdown/Markdown";
 import { markedLine } from "../../lib/markdown";
+import { Connect } from "./Connect";
 
 /** One line each. Those with more to say open for it. */
 export const Rows = ({ rows }: { rows: { name: string; value?: string; more?: string }[] }) => (
@@ -27,9 +28,10 @@ function File({ file: { path, name, size, look } }: { file: ShownFile }) {
 }
 
 /** What Seraphim shows instead of writing it out. Buttons stay until one is `picked`, also when the person has gone on: the server is told which answer they belong to. */
-export function Pieces({ show, picked, onPick }: { show: Piece[]; picked?: string; onPick: (text: string) => void }) {
+export function Pieces({ show, workspace, picked, onPick }: { show: Piece[]; workspace: string; picked?: string; onPick: (text: string) => void }) {
   return <>{show.map((p, i) => {
     if (p.kind === "buttons") return <div key={i} class="picks">{p.options.map((o) => <button key={o} type="button" class={o === picked ? "button primary" : "button"} disabled={!!picked} onClick={() => onPick(o)}>{o}</button>)}</div>;
+    if (p.kind === "connect") return <Connect key={i} services={p.services} workspace={workspace} onDone={(name) => onPick(`${name} is connected`)} />;
     return (
       <figure key={i}>
         {p.title && <figcaption>{p.title}</figcaption>}

@@ -53,8 +53,19 @@ export async function addConnection(talk: Talk, workspace: string, service?: unk
 }
 
 const of = (workspace: string) => all().filter((c) => c.workspaces.includes(workspace));
+/** Those that are not here yet: connected for other workspaces only, or one of the `SERVICES`. */
+const addable = (workspace: string) => { const here = of(workspace).map((c) => c.name); return [...new Set([...all(), ...SERVICES].map((s) => s.name))].filter((name) => !here.includes(name)); };
+
 /** For the main agent, which cannot use them itself. */
-export const listConnections = (workspace: string) => of(workspace).map((c) => c.name).join("\n") || "None for this workspace. The person can add one, or allow it here, in Settings > Connections.";
+export const listConnections = (workspace: string) => `Connected for this workspace: ${of(workspace).map((c) => c.name).join(", ") || "none"}${workspace && `\nThe person can connect with a tap, if you show it as connect: ${addable(workspace).join(", ")}`}\nAny other service with an MCP server they can add by its address in Settings > Connections.`;
+
+/** The name as it is written, if the main agent may offer it here. */
+export function connectable(name: string, workspace: string) {
+  const is = (n: string) => n.toLowerCase() === name.toLowerCase(), found = addable(workspace).find(is);
+  if (!workspace) throw new Refused("The person has no workspace yet, and a connection belongs to one. They can add it in Settings > General");
+  if (found) return found;
+  throw new Refused(of(workspace).some((c) => is(c.name)) ? `${name} is already connected here, so a task can use it` : `${name} cannot be connected with a tap. The person can add it by the address of its MCP server in Settings > Connections`);
+}
 
 const LONGEST = 8000; // letters
 /** What a task gets: one tool for all of them, since some have hundreds and would fill it up before it starts. */

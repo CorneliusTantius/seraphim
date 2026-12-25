@@ -24,7 +24,7 @@ const ask = (path: string, headers = {}) => new Promise<{ status?: number; heade
 
 test("what has not changed is not sent again, and long answers are sent small", async () => {
   const first = await ask("/api/chat");
-  assert.deepEqual([first.status, JSON.parse(String(first.body))], [200, { messages: [], live: [], elsewhere: {} }]);
+  assert.deepEqual([first.status, JSON.parse(String(first.body))], [200, { messages: [], live: [], choice: { model: "", thinking: "" }, elsewhere: {} }]);
   const again = await ask("/api/chat", { "if-none-match": first.headers.etag });
   assert.deepEqual([again.status, again.body.length], [304, 0]);
   const long = await ask("/api/accounts", { "accept-encoding": "gzip" });

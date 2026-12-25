@@ -53,6 +53,9 @@
 .files audio{display:block;width:calc(100% - 2*var(--s3));margin:var(--s3) var(--s3) 0}
 .files .name{overflow-wrap:anywhere}
 .files .button{flex:none;text-decoration:none;margin-right:calc(-1*var(--s2))}
+.connect .line{min-height:56px}
+.connect .name small{display:block;max-width:none;text-align:left}
+.connect .on{color:var(--good)}
 .light{flex:none;width:8px;height:8px;border-radius:50%;background:var(--good)}
 .light.running{background:var(--busy);animation:pulse .7s infinite alternate}
 .light:is(.stopped,.waiting){background:none;border:1.5px solid var(--dim)}

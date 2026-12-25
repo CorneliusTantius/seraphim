@@ -3,5 +3,9 @@ export type Choice = { model: string; thinking: string };
 /** How hard a task is. */
 export const LEVELS = ["easy", "medium", "hard"] as const;
 export type Level = (typeof LEVELS)[number];
-/** The choice at the top is the default. `tasks` is how many may run at once. The `fallback` steps in when another model fails. For a level without a choice the main agent picks the model. */
-export type Settings = Choice & { tasks: number; fallback?: Choice } & Partial<Record<Level, Choice>>;
+/** What a model can be picked for. */
+export type What = "default" | Level;
+/** The choice at the top is the default. For a level without a choice the main agent picks the model. */
+export type Models = Choice & Partial<Record<Level, Choice>>;
+/** `tasks` is how many may run at once. `own` has what a workspace, by its path, does differently. */
+export type Settings = Models & { tasks: number; own?: Record<string, Partial<Record<What, Choice>>> };

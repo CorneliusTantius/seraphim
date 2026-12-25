@@ -4,12 +4,12 @@ import type { SignIn } from "../../../../src/signin/types";
 import { api } from "../../lib/api";
 import { usePolling } from "../../lib/usePolling";
 
-/** Anything that asks the person things step by step, such as a sign-in. `flow` is what to show while one is going on, also if it began in another window. */
+/** Anything that asks the person things step by step, such as a sign-in. `flow` is what to show while one is going on, also if it began in another window, and `now` is what the server says of it: nothing while it loads. */
 export function useFlow(onDone: () => void) {
-  const { data: flow, reload } = usePolling<SignIn | null>("/api/signin", 1000);
+  const { data: now, reload } = usePolling<SignIn | null>("/api/signin", 1000);
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const going = useRef(false);
-  useEffect(() => { if (going.current && !flow) onDone(); going.current = !!flow; }, [flow]); // it ended, here or in another window
+  useEffect(() => { if (going.current && !now) onDone(); going.current = !!now; }, [now]); // it ended, here or in another window
 
   const call = async (path: string, body: unknown = {}) => {
     setBusy(true); setError("");
@@ -17,7 +17,7 @@ export function useFlow(onDone: () => void) {
     setBusy(false);
   };
   const problem = error && <p class="danger" role="alert">{error}</p>;
-  return { flow: flow && <Flow flow={flow} busy={busy} call={call} problem={problem} />, busy, call, problem };
+  return { now, flow: now && <Flow flow={now} busy={busy} call={call} problem={problem} />, busy, call, problem };
 }
 
 const sent = (e: Event) => { e.preventDefault(); return [...new FormData(e.currentTarget as HTMLFormElement).values()].map(String); };

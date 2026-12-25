@@ -1,4 +1,5 @@
 import { createMermaid } from "mermaid";
+import { connectable } from "../connections/index.ts";
 import { Refused } from "../core/errors.ts";
 import { describeFile } from "../files/index.ts";
 import type { Piece } from "./types.ts";
@@ -21,6 +22,10 @@ export async function readPiece({ kind, title, lines }: Record<string, string | 
     if (all.length > 4 || all.some((l) => l.length > 60)) throw new Refused("Give at most 4 buttons of at most 60 characters");
     return { kind, options: [...new Set(all)] };
   }
+  if (kind === "connect") {
+    if (all.length > 4) throw new Refused("Offer at most 4 services, the ones that matter most");
+    return { kind, services: [...new Set(all.map((l) => connectable(l, workspace)))] };
+  }
   if (kind === "diagram") {
     const { svg } = await mermaid.render("diagram", lines!).catch((e: Error) => { throw new Refused(`Mermaid cannot draw it: ${e.message}`); });
     const wide = Math.ceil(Number(/viewBox="\S+ \S+ (\S+)/.exec(svg)?.[1]) || 300);
@@ -31,7 +36,7 @@ export async function readPiece({ kind, title, lines }: Record<string, string | 
   if (all.length > 6) throw new Refused("Give at most 6 lines: those that matter most, and the rest summed up in the last");
   if (kind === "rows") return { kind, title: name, rows: cells.map(([name, value, ...more]) => ({ name, value: value || undefined, more: more.join(" | ") || undefined })) };
   if (kind === "files") return { kind, title: name, files: all.map((path) => describeFile(path, workspace)) };
-  if (kind !== "bars") throw new Refused("The kind is buttons, rows, bars, files or diagram");
+  if (kind !== "bars") throw new Refused("The kind is buttons, rows, bars, files, diagram or connect");
   const units = new Set<string>(), bars = cells.map(([name, text = ""]) => {
     const [, before, whole, part = "", after] = NUMBER.exec(text) ?? [];
     if (!whole || /[-−]/.test(before)) throw new Refused(`"${name}" needs a number from 0 up after the |`);
