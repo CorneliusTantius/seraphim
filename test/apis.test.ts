@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import type { Question } from "../src/providers/types.ts";
+import type { Question } from "../src/access/providers/types.ts";
 
 const home = mkdtempSync(join(tmpdir(), "app-"));
 process.env.HOME = home; // never touches the real data
@@ -28,7 +28,7 @@ const server = createServer((req, res) => {
 await new Promise((ready) => server.on("listening", ready));
 after(() => { server.close(); server.closeAllConnections(); });
 process.on("exit", () => rmSync(home, { recursive: true, force: true }));
-const { pi } = await import("../src/providers/pi.ts");
+const { pi } = await import("../src/access/providers/pi.ts");
 const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
 
 test("a custom API is asked for until it works, then its models answer with the exact key", async () => {

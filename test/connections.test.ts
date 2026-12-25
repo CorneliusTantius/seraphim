@@ -5,14 +5,14 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import type { Provider, Question, Setup, Talk } from "../src/providers/types.ts";
+import type { Provider, Question, Setup, Talk } from "../src/access/providers/types.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), work = join(home, "work"), play = join(home, "play");
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
 mkdirSync(work); mkdirSync(play);
-const { addWorkspace } = await import("../src/workspaces/index.ts"), { providers } = await import("../src/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
-const { SERVICES } = await import("../src/connections/services.ts"), { addConnection, connectable, connectionsFor, listConnections, readConnections, removeConnection, shareConnection } = await import("../src/connections/index.ts"), { startTask } = await import("../src/tasks/index.ts");
+const { addWorkspace } = await import("../src/access/workspaces/index.ts"), { providers } = await import("../src/access/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
+const { SERVICES } = await import("../src/access/connections/services.ts"), { addConnection, connectable, connectionsFor, listConnections, readConnections, removeConnection, shareConnection } = await import("../src/access/connections/index.ts"), { startTask } = await import("../src/agents/tasks/index.ts");
 addWorkspace({ path: work }); addWorkspace({ path: play });
 
 /** A small MCP server: /key wants a key, /login a sign-in, /open nothing. */

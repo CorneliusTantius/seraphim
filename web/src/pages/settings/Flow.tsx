@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { SignIn } from "../../../../src/signin/types";
+import type { SignIn } from "../../../../src/access/signin/types";
 import { api } from "../../lib/api";
 import { usePolling } from "../../lib/usePolling";
 

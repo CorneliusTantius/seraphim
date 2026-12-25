@@ -3,15 +3,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import type { Provider, Setup, Tool } from "../src/providers/types.ts";
+import type { Provider, Setup, Tool } from "../src/access/providers/types.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), work = join(home, "work"), play = join(home, "play");
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
 mkdirSync(work); mkdirSync(play);
-const { providers } = await import("../src/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
-const { addWorkspace } = await import("../src/workspaces/index.ts"), tasks = await import("../src/tasks/index.ts");
-const { deleteSkill, readSkills, saveSkill, skillsFor } = await import("../src/skills/index.ts");
+const { providers } = await import("../src/access/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
+const { addWorkspace } = await import("../src/access/workspaces/index.ts"), tasks = await import("../src/agents/tasks/index.ts");
+const { deleteSkill, readSkills, saveSkill, skillsFor } = await import("../src/knowledge/skills/index.ts");
 
 const asked: { tools: string[]; prompt: string }[] = [], opened: Setup[] = [];
 let act = async (_: Record<string, Tool["run"]>) => {}, command = "true";

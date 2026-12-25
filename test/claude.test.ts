@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readLimits, readLogin } from "../src/providers/claude.ts";
+import { readLimits, readLogin } from "../src/access/providers/claude.ts";
 
 test("tells a plan login, a pay-per-use login and no login apart", () => { // as Claude reports them
   assert.deepEqual(readLogin({ subscriptionType: "Claude Pro", apiProvider: "firstParty" }), { plan: true, key: false });

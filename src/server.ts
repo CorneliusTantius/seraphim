@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { api } from "./api/index.ts";
 import { APP } from "./core/app.ts";
-import { sendFile } from "./files/index.ts";
+import { sendFile } from "./access/files/index.ts";
 
 const webDist = fileURLToPath(new URL("../web/dist/", import.meta.url));
 const mime: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };

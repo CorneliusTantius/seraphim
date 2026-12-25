@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import type { Shown } from "../../../../src/chat/types";
+import type { Shown } from "../../../../src/agents/chat/types";
 import { Markdown } from "../../components/markdown/Markdown";
 import { Modal } from "../../components/modal/Modal";
 import { gist, opening, points } from "../../lib/markdown";

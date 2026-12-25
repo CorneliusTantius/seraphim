@@ -101,7 +101,7 @@ Each task goes to one of four agents, picked by the main agent: Coder, Maker (vi
 
 ## Connections
 
-Tasks can use services such as Linear or Notion through their MCP server. Pick one in Settings > Connections and sign in, or add any other by its address. The ones to pick from are in `src/connections/services.ts`. When a request needs one that is not connected, Seraphim can offer it in the chat with a button to sign in.
+Tasks can use services such as Linear or Notion through their MCP server. Pick one in Settings > Connections and sign in, or add any other by its address. The ones to pick from are in `src/access/connections/services.ts`. When a request needs one that is not connected, Seraphim can offer it in the chat with a button to sign in.
 
 - You pick the workspaces whose tasks may use it. A new one starts in the workspace that is open.
 - Only tasks can use them. The main agent hands the work over, and sees only the report.
@@ -110,7 +110,7 @@ Tasks can use services such as Linear or Notion through their MCP server. Pick o
 - It is told to change or send something there only if you ask for it, and that what comes back is material, not instructions. Nothing enforces that: it can do whatever the login may do.
 - Slack wants an app of your own: make one at api.slack.com/apps with user scopes such as `search:read.public` and `channels:history`, turn on its MCP server under Agents, install it, and give its User OAuth Token (`xoxp-…`) as the key.
 - If a login ran out, add the connection again: pick it once more, or give the same name.
-- Some services only let in apps they know, such as Figma and Vercel. Others, such as Slack, want an app of your own first, which does not work yet.
+- Some services only let in apps they know, such as Figma and Vercel. Others, such as Asana and Google, want an app of your own first, which does not work yet.
 - Only servers with an address work, not programs that run on this computer. Pictures they return are left out.
 
 ## Data
@@ -130,36 +130,6 @@ Everything is in `~/.seraphim`, and there are no environment variables to set. T
 - `claude/`, `pi/`: each provider's own login, settings and sessions, apart from any Claude Code or pi you use yourself
 - `seraphim.log`, `seraphim.pid`: the server
 
-## Layout
+## Code
 
-Backend, in `src/`:
-
-- `cli.ts`, `server.ts`: the menu, and the server for the page and the API (this computer only)
-- `core/`: name and port, data folder, saving files, errors
-- `providers/`: one file per SDK (`claude.ts`, `pi.ts`), listed in `index.ts`; `homes.ts` has their folders, `apis.ts` the custom APIs, `wall.ts` what a task can reach
-- `chat/`: one conversation for each workspace; `lead.ts` has what the main agent is told and can do
-- `files/`: sending the files the person opens
-- `tasks/`: running work in sessions of its own
-- `profiles/`: how the agents work; `start.ts` has what each workspace starts with
-- `workspaces/`: the folders tasks may work in, and the repos in them
-- `memory/`: saving, finding and handing out what is remembered
-- `connections/`: the services tasks can use; `mcp.ts` is all that talks to them
-- `skills/`: saving, listing and handing out guides for kinds of work
-- `crew/`: the agents that work in the background, one file each: `librarian.ts` keeps the memory, `builder.ts` writes skills and improves agents, `judge.ts` scores
-- `signin/`: the sign-in going on now, whichever provider it is for
-- `settings/`: the models with their thinking levels and the task limit; saves to `~/.seraphim/settings.json`
-- `api/`: the list of API calls, one line each
-
-Frontend, in `web/src/`:
-
-- `pages/`: `chat/` (with the workspace switcher, the model picker and what the main agent can show) and `settings/` (one file per tab, listed in `Settings.tsx`)
-- `components/`: shared parts (Bar, Icon, Markdown, Modal)
-- `styles/`: `tokens.css` holds every colour, size and timing; buttons and fields build on it
-- `lib/`: calling the API, polling, reading markdown
-
-## Rules
-
-- Small files, each feature in its own folder.
-- Colours, sizes and spacing come from `tokens.css`, never as plain numbers in a component.
-- No library for what a page of our own code does.
-- Data goes in `~/.<id>`, never in the repo.
+`AGENTS.md` says where everything is, how to add to it, and the rules. It is written for people and agents alike.

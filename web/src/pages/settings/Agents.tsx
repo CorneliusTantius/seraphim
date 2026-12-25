@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import type { Profile } from "../../../../src/profiles/types";
+import type { Profile } from "../../../../src/agents/profiles/types";
 import { Icon } from "../../components/icon/Icon";
 import { Markdown } from "../../components/markdown/Markdown";
 import { api } from "../../lib/api";

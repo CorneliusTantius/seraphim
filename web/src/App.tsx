@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
-import type { Account } from "../../src/providers/types";
+import type { Account } from "../../src/access/providers/types";
 import type { Choice, Settings as Saved, What } from "../../src/settings/types";
-import type { Workspace } from "../../src/workspaces/types";
+import type { Workspace } from "../../src/access/workspaces/types";
 import { api } from "./lib/api";
 import { usePolling } from "./lib/usePolling";
 import { Chat } from "./pages/chat/Chat";

@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import type { Limit } from "../../../../src/providers/types";
+import type { Limit } from "../../../../src/access/providers/types";
 import type { Found } from "../../App";
 import { Icon } from "../../components/icon/Icon";
 import { api } from "../../lib/api";

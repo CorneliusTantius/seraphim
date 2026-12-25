@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import type { Workspace } from "../../../../src/workspaces/types";
+import type { Workspace } from "../../../../src/access/workspaces/types";
 import { Icon } from "../../components/icon/Icon";
 import { api } from "../../lib/api";
 import { usePolling } from "../../lib/usePolling";

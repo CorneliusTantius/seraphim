@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import type { TaskCard } from "../../../../src/chat/types";
+import type { TaskCard } from "../../../../src/agents/chat/types";
 import { Icon } from "../../components/icon/Icon";
 
 const words = { waiting: "Waiting", running: "Working", done: "Done", failed: "Failed", stopped: "Stopped" };

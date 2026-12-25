@@ -1,15 +1,15 @@
 import type { IncomingMessage } from "node:http";
-import { concludeCard, newChat, pickChatModel, readChat, sawAnswers, sendMessage, stopAnswer, stopTaskOf } from "../chat/index.ts";
-import { addConnection, readConnections, removeConnection, shareConnection } from "../connections/index.ts";
-import { listAccounts, listLimits } from "../providers/index.ts";
+import { concludeCard, newChat, pickChatModel, readChat, sawAnswers, sendMessage, stopAnswer, stopTaskOf } from "../agents/chat/index.ts";
+import { addConnection, readConnections, removeConnection, shareConnection } from "../access/connections/index.ts";
+import { listAccounts, listLimits } from "../access/providers/index.ts";
 import { Refused } from "../core/errors.ts";
-import { deleteMemory, readMemories } from "../memory/index.ts";
-import { deleteProfile, readProfiles, saveProfile, undoProfile } from "../profiles/index.ts";
+import { deleteMemory, readMemories } from "../knowledge/memory/index.ts";
+import { deleteProfile, readProfiles, saveProfile, undoProfile } from "../agents/profiles/index.ts";
 import { readSettings, saveSettings } from "../settings/index.ts";
-import { deleteSkill, readSkills } from "../skills/index.ts";
-import { answerSignIn, begin, cancelSignIn, readSignIn, signOut, startSignIn } from "../signin/index.ts";
-import { readSteps, startWaiting } from "../tasks/index.ts";
-import { addWorkspace, readWorkspaces, removeWorkspace } from "../workspaces/index.ts";
+import { deleteSkill, readSkills } from "../knowledge/skills/index.ts";
+import { answerSignIn, begin, cancelSignIn, readSignIn, signOut, startSignIn } from "../access/signin/index.ts";
+import { readSteps, startWaiting } from "../agents/tasks/index.ts";
+import { addWorkspace, readWorkspaces, removeWorkspace } from "../access/workspaces/index.ts";
 
 type Reply = { status: number; body: unknown };
 const startedAt = Date.now();

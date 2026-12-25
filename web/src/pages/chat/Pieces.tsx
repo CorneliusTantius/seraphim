@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
-import type { Piece, ShownFile } from "../../../../src/chat/types";
+import type { ShownFile } from "../../../../src/access/files/types";
+import type { Piece } from "../../../../src/agents/chat/types";
 import { Icon } from "../../components/icon/Icon";
 import { Markdown } from "../../components/markdown/Markdown";
 import { markedLine } from "../../lib/markdown";

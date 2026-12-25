@@ -3,15 +3,15 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import type { Provider, Setup, Tool } from "../src/providers/types.ts";
+import type { Provider, Setup, Tool } from "../src/access/providers/types.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), project = join(home, "project");
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
 mkdirSync(project);
-const { providers } = await import("../src/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
-const { addWorkspace } = await import("../src/workspaces/index.ts"), { readMemories } = await import("../src/memory/index.ts");
-const tasks = await import("../src/tasks/index.ts"), { readTasks } = tasks, { fileNote } = await import("../src/crew/librarian.ts");
+const { providers } = await import("../src/access/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
+const { addWorkspace } = await import("../src/access/workspaces/index.ts"), { readMemories } = await import("../src/knowledge/memory/index.ts");
+const tasks = await import("../src/agents/tasks/index.ts"), { readTasks } = tasks, { fileNote } = await import("../src/agents/crew/librarian.ts");
 
 const startTask = (values: Record<string, string>) => tasks.startTask(values, project), continueTask = (values: Record<string, string>) => tasks.continueTask(values, project);
 const reviews: { setup: Setup; prompt: string }[] = [];
@@ -104,7 +104,7 @@ test("the judge marks the memories a task was given, and the librarian looks at 
 });
 
 test("a later word of the judge counts, and what the person deletes leaves nothing", async () => {
-  const { id } = readMemories()[0], { markMemories, deleteMemory } = await import("../src/memory/index.ts");
+  const { id } = readMemories()[0], { markMemories, deleteMemory } = await import("../src/knowledge/memory/index.ts");
   markMemories(7, [{ id, helped: false, why: "no" }]); markMemories(8, [{ id, helped: true, why: "yes" }]); markMemories(7, [{ id, helped: true, why: "after all" }]);
   assert.deepEqual([readMemories()[0].helped, readMemories()[0].wrong], [2, null]);
   deleteMemory({ id }); markMemories(9, []);

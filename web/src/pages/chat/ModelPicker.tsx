@@ -1,4 +1,4 @@
-import type { Account, Model } from "../../../../src/providers/types";
+import type { Account, Model } from "../../../../src/access/providers/types";
 import type { Choice } from "../../../../src/settings/types";
 
 type Props = { choice?: Choice; connected?: Account[]; label?: string; none?: string; onPick: (choice: Choice) => void };

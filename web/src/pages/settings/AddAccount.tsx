@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import type { Account } from "../../../../src/providers/types";
+import type { Account } from "../../../../src/access/providers/types";
 import { useFlow } from "./Flow";
 
 /** Pick a provider and a way in, then whatever that way asks. A sign-in already going on shows even when not `open`. */

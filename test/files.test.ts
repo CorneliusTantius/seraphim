@@ -11,7 +11,7 @@ process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true }));
 APP.port = 0; // any free one
 mkdirSync(join(work, "out"), { recursive: true }); mkdirSync(own, { recursive: true });
-const { server } = await import("../src/server.ts"), { addWorkspace } = await import("../src/workspaces/index.ts"), { readPiece } = await import("../src/chat/show.ts");
+const { server } = await import("../src/server.ts"), { addWorkspace } = await import("../src/access/workspaces/index.ts"), { readPiece } = await import("../src/agents/chat/show.ts");
 after(() => { server.close(); server.closeAllConnections(); });
 if (!server.listening) await new Promise((yes) => server.once("listening", yes));
 addWorkspace({ path: work });

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { APP } from "../../../../src/core/app";
-import type { Chat as Saved } from "../../../../src/chat/types";
-import type { Account } from "../../../../src/providers/types";
-import type { Workspace } from "../../../../src/workspaces/types";
+import type { Chat as Saved } from "../../../../src/agents/chat/types";
+import type { Account } from "../../../../src/access/providers/types";
+import type { Workspace } from "../../../../src/access/workspaces/types";
 import { Bar } from "../../components/bar/Bar";
 import { Icon } from "../../components/icon/Icon";
 import { Modal } from "../../components/modal/Modal";

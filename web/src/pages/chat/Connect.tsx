@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { SERVICES } from "../../../../src/connections/services";
-import type { Connection } from "../../../../src/connections/types";
+import { SERVICES } from "../../../../src/access/connections/services";
+import type { Connection } from "../../../../src/access/connections/types";
 import { Modal } from "../../components/modal/Modal";
 import { api } from "../../lib/api";
 import { usePolling } from "../../lib/usePolling";

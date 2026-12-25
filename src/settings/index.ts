@@ -1,7 +1,7 @@
 import { Refused } from "../core/errors.ts";
 import { readJson, saveJson } from "../core/json.ts";
-import { checkChoice } from "../providers/index.ts";
-import { isWorkspace } from "../workspaces/index.ts";
+import { checkChoice } from "../access/providers/index.ts";
+import { isWorkspace } from "../access/workspaces/index.ts";
 import { type Choice, CREW, type Helper, LEVELS, type Models, type Settings } from "./types.ts";
 
 const FILE = "settings.json";

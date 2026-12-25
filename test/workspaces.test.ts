@@ -9,7 +9,7 @@ process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
 for (const f of ["all/a/.git", "all/b/.git", "all/notes", "outside"]) mkdirSync(join(home, f), { recursive: true });
 writeFileSync(join(all, "file"), ""); symlinkSync(join(home, "outside"), join(all, "link"));
-const { addWorkspace, allowedFolder, describeWorkspaces, readWorkspaces, removeWorkspace } = await import("../src/workspaces/index.ts");
+const { addWorkspace, allowedFolder, describeWorkspaces, readWorkspaces, removeWorkspace } = await import("../src/access/workspaces/index.ts");
 
 test("a folder is listed with the repos in it, a repo as itself", () => {
   assert.match(describeWorkspaces(""), /no workspaces yet/);

@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import type { Memory } from "../../../../src/memory/types";
-import type { Score, Skill } from "../../../../src/skills/types";
+import type { Memory } from "../../../../src/knowledge/memory/types";
+import type { Score, Skill } from "../../../../src/knowledge/skills/types";
 import { Icon } from "../../components/icon/Icon";
 import { Markdown } from "../../components/markdown/Markdown";
 import { api } from "../../lib/api";

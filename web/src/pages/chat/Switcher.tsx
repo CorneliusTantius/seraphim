@@ -1,5 +1,5 @@
-import type { Chat } from "../../../../src/chat/types";
-import type { Workspace } from "../../../../src/workspaces/types";
+import type { Chat } from "../../../../src/agents/chat/types";
+import type { Workspace } from "../../../../src/access/workspaces/types";
 
 type Props = { workspaces: Workspace[]; workspace: string; elsewhere: Chat["elsewhere"]; onSwitch: (path: string) => void; onAdd: () => void };
 

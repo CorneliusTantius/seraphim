@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
-import type { Steps as Read } from "../../../../src/tasks/types";
+import type { Steps as Read } from "../../../../src/agents/tasks/types";
 import { Icon } from "../../components/icon/Icon";
 import { Markdown } from "../../components/markdown/Markdown";
 import { usePolling } from "../../lib/usePolling";

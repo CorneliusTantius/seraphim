@@ -3,14 +3,14 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import type { Provider } from "../src/providers/types.ts";
+import type { Provider } from "../src/access/providers/types.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), project = join(home, "project");
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true }));
 mkdirSync(project);
-const { providers } = await import("../src/providers/index.ts"), { modelsFor, readSettings, saveSettings } = await import("../src/settings/index.ts"), { addWorkspace } = await import("../src/workspaces/index.ts");
-const { continueTask, readTasks, startTask } = await import("../src/tasks/index.ts"), { newChat, pickChatModel, readChat, sendMessage } = await import("../src/chat/index.ts"), { ask } = await import("../src/crew/ask.ts"), { describeModels } = await import("../src/tasks/model.ts");
+const { providers } = await import("../src/access/providers/index.ts"), { modelsFor, readSettings, saveSettings } = await import("../src/settings/index.ts"), { addWorkspace } = await import("../src/access/workspaces/index.ts");
+const { continueTask, readTasks, startTask } = await import("../src/agents/tasks/index.ts"), { newChat, pickChatModel, readChat, sendMessage } = await import("../src/agents/chat/index.ts"), { ask } = await import("../src/agents/crew/ask.ts"), { describeModels } = await import("../src/agents/tasks/model.ts");
 
 /** Those in `down` fail, after a first step when they are asked to "begin". */
 const down = new Set<string>(), sent: { who: string; text: string; model: string; session?: string }[] = [];
@@ -95,7 +95,7 @@ test("a model picked in a chat is for that chat only, until a new one", async ()
   await pickChatModel({ ...at, model: "two/other", thinking: "low" }); // starts over, and keeps the pick
   sendMessage({ ...at, text: "hi" }); assert.equal(await said(), "two/other low");
   assert.equal(readChat(at).choice.model, "two/other");
-  const again: typeof import("../src/chat/index.ts") = await import(`../src/chat/index.ts?${"apart"}`);
+  const again: typeof import("../src/agents/chat/index.ts") = await import(`../src/agents/chat/index.ts?${"apart"}`);
   assert.equal(again.readChat(at).choice.model, "two/other"); // also after a restart
   assert.equal(newChat(at).choice.model, "one/big");
 });

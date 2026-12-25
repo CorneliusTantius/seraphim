@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
-import { SERVICES } from "../../../../src/connections/services";
-import type { Connection } from "../../../../src/connections/types";
-import type { Workspace } from "../../../../src/workspaces/types";
+import { SERVICES } from "../../../../src/access/connections/services";
+import type { Connection } from "../../../../src/access/connections/types";
+import type { Workspace } from "../../../../src/access/workspaces/types";
 import { Icon } from "../../components/icon/Icon";
 import { api } from "../../lib/api";
 import { usePolling } from "../../lib/usePolling";

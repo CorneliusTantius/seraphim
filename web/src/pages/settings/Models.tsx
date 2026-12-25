@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import type { Account } from "../../../../src/providers/types";
+import type { Account } from "../../../../src/access/providers/types";
 import { type Choice, CREW, LEVELS, type Settings, type What } from "../../../../src/settings/types";
 import { APP } from "../../../../src/core/app";
 import { modelName, ModelPicker } from "../chat/ModelPicker";

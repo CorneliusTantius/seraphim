@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP } from "./core/app.ts";
 import { DATA_DIR } from "./core/paths.ts";
-import { wallProblem } from "./providers/wall.ts";
+import { wallProblem } from "./access/providers/wall.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { id, name, port } = APP;
