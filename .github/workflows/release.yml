@@ -1,6 +1,12 @@
 name: Release
-# Started by hand, on main only: Actions > Release > Run workflow. Tests the version in package.json, and then releases it.
-on: workflow_dispatch
+# Started by hand, on main only: Actions > Release > Run workflow. Raises the version, tests it, and then releases it.
+on:
+  workflow_dispatch:
+    inputs:
+      raise:
+        description: "Raise the version: patch for fixes, minor for new features, major for big changes"
+        type: choice
+        options: [patch, minor, major, keep it as it is]
 permissions:
   contents: write
 jobs:
@@ -14,20 +20,28 @@ jobs:
         with:
           node-version: 26
           registry-url: https://registry.npmjs.org
-      - name: This version is not out yet
+      - name: Raise the version, to one that is not out yet
         run: |
+          case "$RAISE" in patch|minor|major) npm version "$RAISE" --no-git-tag-version;; esac
           tag=v$(node -p 'require("./package.json").version')
-          if gh release view "$tag"; then echo "::error::$tag is out already. Raise the version in package.json first."; exit 1; fi
+          if gh release view "$tag"; then echo "::error::$tag is out already. Raise the version."; exit 1; fi
           echo "tag=$tag" >> "$GITHUB_ENV"
         env:
+          RAISE: ${{ inputs.raise }}
           GH_TOKEN: ${{ github.token }}
       - name: Install bwrap, which Ubuntu blocks by default
         run: sudo apt-get update -q && sudo apt-get install -yq bubblewrap && sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bash .github/check.sh
+      - name: Save the new version on main, which fails if main has changed since
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --quiet package.json || git commit -m "Release $tag" package.json package-lock.json
+          git push origin HEAD:main
       - name: Put it on the Releases page, under a name that stays the same
         run: |
           mv seraphim-ai-*.tgz seraphim-ai.tgz
-          gh release create "$tag" seraphim-ai.tgz --target "$GITHUB_SHA" --generate-notes --notes "Install or update: \`npm install -g https://github.com/$GITHUB_REPOSITORY/releases/latest/download/seraphim-ai.tgz\`"
+          gh release create "$tag" seraphim-ai.tgz --target "$(git rev-parse HEAD)" --generate-notes --notes "Install or update: \`npm install -g https://github.com/$GITHUB_REPOSITORY/releases/latest/download/seraphim-ai.tgz\`"
         env:
           GH_TOKEN: ${{ github.token }}
       - name: And on npm, once there is a token for it
