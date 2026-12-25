@@ -9,21 +9,20 @@
   },
   "type": "module",
   "bin": {
-    "seraphim-ai": "dist/cli.js"
+    "seraphim-ai": "dist/server/cli.js"
   },
   "files": [
-    "dist",
-    "web/dist"
+    "dist"
   ],
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "npm run build -- --watch=forever & node --watch src/server.ts",
-    "start": "npm run build && node src/cli.ts",
+    "dev": "npm run build -- --watch=forever & node --watch src/server/index.ts",
+    "start": "npm run build && node src/server/cli.ts",
     "test": "node --test \"test/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
-    "build": "esbuild app=web/src/main.tsx index=web/index.html logo=web/logo.svg --bundle --minify --format=esm --target=chrome120,safari17,firefox128 --loader:.html=copy --loader:.svg=copy --outdir=web/dist",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/web",
+    "build": "esbuild app=src/web/main.tsx index=src/web/index.html logo=src/web/logo.svg --bundle --minify --format=esm --target=chrome120,safari17,firefox128 --loader:.html=copy --loader:.svg=copy --outdir=dist/web",
     "prepack": "rm -rf dist && npm run build && tsc -p tsconfig.build.json"
   },
   "devDependencies": {

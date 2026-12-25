@@ -3,15 +3,16 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import type { Provider, Setup, Tool } from "../src/access/providers/types.ts";
+import type { Provider, Setup, Tool } from "../src/server/core/providers/types.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), work = join(home, "work"), play = join(home, "play");
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
 mkdirSync(work); mkdirSync(play);
-const { providers } = await import("../src/access/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
-const { addWorkspace } = await import("../src/access/workspaces/index.ts"), tasks = await import("../src/agents/tasks/index.ts");
-const { deleteSkill, readSkills, saveSkill, skillsFor } = await import("../src/knowledge/skills/index.ts");
+await import("../src/server/modules/index.ts");
+const { providers } = await import("../src/server/core/providers/index.ts"), { saveSettings } = await import("../src/server/core/settings/index.ts");
+const { addWorkspace } = await import("../src/server/core/workspaces/index.ts"), tasks = await import("../src/server/core/tasks/index.ts");
+const { deleteSkill, readSkills, saveSkill, skillsFor } = await import("../src/server/modules/skills/store.ts"), { makeSkill } = await import("../src/server/modules/skills/index.ts");
 
 const asked: { tools: string[]; prompt: string }[] = [], opened: Setup[] = [];
 let act = async (_: Record<string, Tool["run"]>) => {}, command = "true";
@@ -70,11 +71,11 @@ test("a finished task becomes a skill, and its card says what was really saved",
   await until(() => by("remember").length === 1); await rest();
   assert.equal(asked.length, 2); // the judge and the librarian: it used no skill, so there is nothing to build
   crew("5", (save) => save({ name: "make-game", description: "A game", guide: "Steps" }));
-  await tasks.makeSkill({ task: "1", note: "for games" }, play);
+  await makeSkill({ task: "1", note: "for games" }, play);
   assert.match((await over(2)).rounds[1].report, /^Saved the skill make-game, for .*play/);
   assert.match(asked[2].prompt, /for games[^]*How I did it/); assert.deepEqual(asked[2].tools, ["save_skill", "read_skill"]);
   crew("5");
-  await tasks.makeSkill({ task: "1" }, play);
+  await makeSkill({ task: "1" }, play);
   const { state, rounds } = await over(3); await rest();
   assert.equal(state, "failed"); assert.match(rounds[2].error!, /No skill was saved/);
   assert.equal(asked.length, 4); // making one is not looked at again

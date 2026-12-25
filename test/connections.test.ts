@@ -5,14 +5,15 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import type { Provider, Question, Setup, Talk } from "../src/access/providers/types.ts";
+import type { Provider, Question, Setup, Talk } from "../src/server/core/providers/types.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), work = join(home, "work"), play = join(home, "play");
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
 mkdirSync(work); mkdirSync(play);
-const { addWorkspace } = await import("../src/access/workspaces/index.ts"), { providers } = await import("../src/access/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
-const { SERVICES } = await import("../src/access/connections/services.ts"), { addConnection, connectable, connectionsFor, listConnections, readConnections, removeConnection, shareConnection } = await import("../src/access/connections/index.ts"), { startTask } = await import("../src/agents/tasks/index.ts");
+await import("../src/server/modules/index.ts");
+const { addWorkspace } = await import("../src/server/core/workspaces/index.ts"), { providers } = await import("../src/server/core/providers/index.ts"), { saveSettings } = await import("../src/server/core/settings/index.ts");
+const { SERVICES } = await import("../src/server/modules/connections/services.ts"), { addConnection, connectable, connectionsFor, listConnections, readConnections, removeConnection, shareConnection } = await import("../src/server/modules/connections/store.ts"), { startTask } = await import("../src/server/core/tasks/index.ts");
 addWorkspace({ path: work }); addWorkspace({ path: play });
 
 /** A small MCP server: /key wants a key, /login a sign-in, /open nothing. */
@@ -108,7 +109,7 @@ test("signing in works by itself and by pasting, and two tasks renew it only onc
   assert.ok(readFileSync(file, "utf8").includes(`"${token}"`));
   assert.match(await use({ connection: "Notes", tool: "find", values: '{"text":"a"}' }), /Found a/);
   const saved = JSON.parse(readFileSync(file, "utf8")); saved.find((c: { name: string }) => c.name === "Notes").login.tokensExpireAt = 1;
-  (await import("../src/core/json.ts")).saveJson("connections.json", saved);
+  (await import("../src/server/core/json.ts")).saveJson("connections.json", saved);
   assert.deepEqual((await Promise.all(["a", "b"].map((text) => use({ connection: "Notes", tool: "find", values: JSON.stringify({ text }) })))).map((t) => t.slice(0, 7)), ["Found a", "Found b"]);
   assert.equal(renewals, 1);
   good = "t99"; renews = false;
@@ -144,5 +145,5 @@ test("a task's agent gets the tool only where there is a connection", async () =
   removeConnection({ name: "Notes" });
   await startTask({ title: "b", goal: "b" }, work);
   const [first, second] = opened.map((s) => [s.tools === "coding" && s.also.map((t) => t.name), /Connections\. With use_connection.*: Notes\./.test(s.instructions)]);
-  assert.deepEqual([first, second], [[["progress", "search_memory", "use_connection"], true], [["progress", "search_memory"], false]]);
+  assert.deepEqual([first, second], [[["progress", "use_connection", "search_memory"], true], [["progress", "search_memory"], false]]);
 });

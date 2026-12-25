@@ -6,13 +6,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { gunzipSync } from "node:zlib";
-import { APP } from "../src/core/app.ts";
+import { APP } from "../src/server/core/app.ts";
 
 const home = mkdtempSync(join(tmpdir(), "app-"));
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true }));
 APP.port = 0; // any free one
-const { server } = await import("../src/server.ts");
+const { server } = await import("../src/server/index.ts");
 after(() => { server.close(); server.closeAllConnections(); });
 if (!server.listening) await new Promise((yes) => server.once("listening", yes));
 

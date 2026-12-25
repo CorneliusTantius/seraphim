@@ -9,7 +9,8 @@ import { test } from "node:test";
 const home = mkdtempSync(join(tmpdir(), "app-"));
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
-const { api } = await import("../src/api/index.ts");
+await import("../src/server/modules/index.ts");
+const { api } = await import("../src/server/core/api.ts");
 
 const call = (method: string, path: string, body = "", origin?: string) =>
   api(Object.assign(Readable.from([body]), { method, headers: { host: "localhost:1", origin } }) as unknown as IncomingMessage, path);

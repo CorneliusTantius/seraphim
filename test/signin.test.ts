@@ -3,12 +3,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import type { Provider } from "../src/access/providers/types.ts";
+import type { Provider } from "../src/server/core/providers/types.ts";
 
 const home = mkdtempSync(join(tmpdir(), "app-"));
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
-const { providers } = await import("../src/access/providers/index.ts"), { answerSignIn, cancelSignIn, readSignIn, startSignIn } = await import("../src/access/signin/index.ts");
+await import("../src/server/modules/index.ts");
+const { providers } = await import("../src/server/core/providers/index.ts"), { answerSignIn, cancelSignIn, readSignIn, startSignIn } = await import("../src/server/core/signin/index.ts");
 
 const keys: string[] = [], ended: string[] = [];
 providers.one = {

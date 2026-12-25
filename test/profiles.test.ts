@@ -3,15 +3,16 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import type { Provider, Setup, Tool } from "../src/access/providers/types.ts";
+import type { Provider, Setup, Tool } from "../src/server/core/providers/types.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), work = join(home, "work"), play = join(home, "play");
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
 mkdirSync(work); mkdirSync(play);
-const { providers } = await import("../src/access/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
-const { addWorkspace } = await import("../src/access/workspaces/index.ts"), tasks = await import("../src/agents/tasks/index.ts"), { readChat, sendMessage } = await import("../src/agents/chat/index.ts");
-const profiles = await import("../src/agents/profiles/index.ts"), { MAIN, START } = await import("../src/agents/profiles/start.ts");
+await import("../src/server/modules/index.ts");
+const { providers } = await import("../src/server/core/providers/index.ts"), { saveSettings } = await import("../src/server/core/settings/index.ts");
+const { addWorkspace } = await import("../src/server/core/workspaces/index.ts"), tasks = await import("../src/server/core/tasks/index.ts"), { readChat, sendMessage } = await import("../src/server/core/chat/index.ts");
+const profiles = await import("../src/server/core/profiles/index.ts"), { MAIN, START } = await import("../src/server/core/profiles/start.ts");
 
 type Use = Record<string, Tool["run"]>;
 const opened: Setup[] = [], asked: { tools: string[]; prompt: string; model: string }[] = [];

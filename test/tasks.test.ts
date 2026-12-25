@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import type { Provider, Setup } from "../src/access/providers/types.ts";
+import type { Provider, Setup } from "../src/server/core/providers/types.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), project = join(home, "project");
 process.env.HOME = home; // never touches the real data
@@ -14,9 +14,10 @@ mkdirSync(join(project, "sub"), { recursive: true }); git(project, "init", "-q")
 
 mkdirSync(join(home, ".seraphim"));
 writeFileSync(join(home, ".seraphim/tasks.json"), JSON.stringify([{ id: 4, title: "old", workspace: project, state: "running", rounds: [{ goal: "g", report: "" }] }]));
-const { providers } = await import("../src/access/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
-const { addWorkspace, removeWorkspace } = await import("../src/access/workspaces/index.ts");
-const tasks = await import("../src/agents/tasks/index.ts"), { describeTasks, onTask, readTasks } = tasks;
+await import("../src/server/modules/index.ts");
+const { providers } = await import("../src/server/core/providers/index.ts"), { saveSettings } = await import("../src/server/core/settings/index.ts");
+const { addWorkspace, removeWorkspace } = await import("../src/server/core/workspaces/index.ts");
+const tasks = await import("../src/server/core/tasks/index.ts"), { describeTasks, onTask, readTasks } = tasks;
 type Values = Record<string, string | undefined>;
 const startTask = (values: Values) => tasks.startTask(values, project), continueTask = (values: Values) => tasks.continueTask(values, project), stopTask = ({ id }: { id: unknown }) => tasks.stopTask({ id, workspace: project });
 
@@ -118,7 +119,7 @@ test("a follow-up goes on in the same session", async () => {
 
 test("after a restart a task goes on in the session it had, unless its workspace is gone", async () => {
   const id = await begin("change", project), { session } = await ended(id);
-  const start = (name: string): Promise<typeof import("../src/agents/tasks/index.ts")> => import(`../src/agents/tasks/index.ts?${name}`), again = await start("again");
+  const start = (name: string): Promise<typeof import("../src/server/core/tasks/index.ts")> => import(`../src/server/core/tasks/index.ts?${name}`), again = await start("again");
   await again.continueTask({ task: `${id}`, goal: "again" }, project);
   assert.deepEqual([opened.at(-1)!.session, opened.at(-1)!.folder], [session, project]);
   while (again.readTasks().some((t) => t.state === "running")) await new Promise((r) => setTimeout(r, 5));

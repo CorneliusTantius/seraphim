@@ -39,7 +39,7 @@ A workspace is a folder you list in Settings > Workspaces: one repo, or a folder
 
 ## Answers
 
-The main agent keeps its text short and can put five things under it with `show`: buttons that answer its question with a tap, rows that open for details, bars to compare amounts, files and diagrams. Videos, pictures and sound show in place, other files open in a tab of their own; only files in a workspace, or that a task without a project left behind, can be opened. A web page a task made can run there, but cannot reach Seraphim, nor files next to it. Diagrams it writes in [Mermaid](https://mermaid.js.org), and the server draws those, so the page only gets a picture. It only fills them in; how they look is up to the page (`src/agents/chat/show.ts`, `web/src/pages/chat/Pieces.tsx`). Buttons stay until you tap one, and Seraphim is told which answer they belong to. Of other long answers only the start stays once you have seen them and gone on.
+The main agent keeps its text short and can put five things under it with `show`: buttons that answer its question with a tap, rows that open for details, bars to compare amounts, files and diagrams. Videos, pictures and sound show in place, other files open in a tab of their own; only files in a workspace, or that a task without a project left behind, can be opened. A web page a task made can run there, but cannot reach Seraphim, nor files next to it. Diagrams it writes in [Mermaid](https://mermaid.js.org), and the server draws those, so the page only gets a picture. It only fills them in; how they look is up to the page (`src/server/core/chat/show.ts`, `src/web/core/chat/Pieces.tsx`). Buttons stay until you tap one, and Seraphim is told which answer they belong to. Of other long answers only the start stays once you have seen them and gone on.
 
 ## Tasks
 
@@ -103,7 +103,7 @@ Each task goes to one of four agents, picked by the main agent: Coder, Maker (vi
 
 ## Connections
 
-Tasks can use services such as Linear or Notion through their MCP server. Pick one in Settings > Connections and sign in, or add any other by its address. The ones to pick from are in `src/access/connections/services.ts`. When a request needs one that is not connected, Seraphim can offer it in the chat with a button to sign in.
+Tasks can use services such as Linear or Notion through their MCP server. Pick one in Settings > Connections and sign in, or add any other by its address. The ones to pick from are in `src/server/modules/connections/services.ts`. When a request needs one that is not connected, Seraphim can offer it in the chat with a button to sign in.
 
 - You pick the workspaces whose tasks may use it. A new one starts in the workspace that is open.
 - Only tasks can use them. The main agent hands the work over, and sees only the report.

@@ -4,51 +4,55 @@ What the app does is in `docs/guide.md`; keep `README.md` short. This is how its
 
 ## Map
 
-Backend, in `src/`. Each group may import from the ones above it in this list, never from those below.
+A core, and modules it can do without. The core never imports a module: it only knows them by the type `Module` in `core/modules.ts`, which says all that one can add. A module may use the core freely.
 
-- `core/`: name and port, data folder, saving files, errors
-- `access/`: what the app and its tasks can reach
-  - `providers/`: one file per SDK (`claude.ts`, `pi.ts`), listed in `index.ts`; `types.ts` says what a provider, a conversation and a tool are; `homes.ts` has their folders, `apis.ts` the custom APIs, `wall.ts` what a task can reach
-  - `signin/`: the sign-in going on now, whichever provider it is for
-  - `connections/`: the services tasks can use; `mcp.ts` is all that talks to them
-  - `workspaces/`: the folders tasks may work in, and the repos in them
-  - `files/`: sending the files the person opens
-- `settings/`: the models with their thinking levels, and the task limit
-- `knowledge/`
-  - `memory/`: saving, finding and handing out what is remembered
-  - `skills/`: the same for guides to kinds of work
-- `agents/`
+Backend, in `src/server/`:
+
+- `core/`
+  - `app.ts`, `paths.ts`, `json.ts`, `errors.ts`, `secret.ts`, `text.ts`: name and port, data folder, saving files, small helpers
+  - `workspaces/`: the folders tasks may work in, and the repos in them. `files/`: sending the files the person opens
+  - `providers/`: all accounts and models, whichever SDK they come from; `types.ts` says what a provider, a conversation and a tool are
+  - `wall.ts`: what a task can reach
+  - `signin/`: the sign-in going on now, whatever it is for
+  - `settings/`: the models with their thinking levels, and the task limit
   - `profiles/`: how the agents work; `start.ts` has what each workspace starts with
-  - `chat/`: the main agent. `index.ts` has the calls from the page, `conversation.ts` one workspace's chat, `lead.ts` its tools, `show.ts` what it can put under an answer
+  - `modules.ts`: what a module is, and all they add to a session put together
+  - `judge/`: what happens after a task. `judge.ts` scores it, `improve.ts` betters the profiles, `index.ts` calls them and the modules in order, `ask.ts` is how each of these helpers is asked
   - `tasks/`: running work in sessions of its own. `index.ts` has the line, the rounds and what is saved, `agent.ts` the agent that does the work, `model.ts` which model it gets
-  - `crew/`: what happens after a task, one file per helper: `judge.ts`, `librarian.ts`, `builder.ts`; `index.ts` calls them in order
-  - What the main agent and the tasks are told is in the `prompts.ts` beside them. A helper of the crew has it in its own file.
-- `api/`: the list of API calls, one line each
-- `server.ts`, `cli.ts`: the server for the page and the API (this computer only), and the menu
+  - `chat/`: the main agent. `index.ts` has the calls from the page, `conversation.ts` one workspace's chat, `lead.ts` its tools, `show.ts` what it can put under an answer
+  - `api.ts`: the list of API calls, one line each
+- `modules/`: `index.ts` is the list, and each one's own `index.ts` says what it adds
+  - `claude/`, `pi/`: the two SDKs. `provider.ts` is all that talks to one; `pi/apis.ts` has the custom APIs
+  - `memory/`: what is remembered. `store.ts` saves, finds and hands it out, `librarian.ts` keeps it, `after.ts` is its part after a task
+  - `skills/`: guides to kinds of work, in the same files, with `builder.ts` as the one that keeps them
+  - `connections/`: the services tasks can use; `mcp.ts` is all that talks to them
+- `index.ts`, `cli.ts`: the server for the page and the API (this computer only), and the menu
 
-Page, in `web/src/`:
+What the main agent and the tasks are told is in the `prompts.ts` of `chat/` and `tasks/`, and what a module adds to that in its `index.ts`. A helper has its own in its file.
 
-- `pages/`: `chat/` and `settings/` (one file per tab, listed in `Settings.tsx`)
-- `components/`: shared parts. `lib/`: calling the API, polling, reading markdown
-- `styles/`: `tokens.css` holds every colour, size and timing; buttons and fields build on it
+Page, in `src/web/`, in the same way. All it takes from the server are types and a few lists:
 
-One request goes like this: `api` → `chat/index.ts` → `conversation.ts` → the main agent calls `start_task` → `tasks/index.ts` → `agent.ts` opens a session → its report goes back to the main agent, and `crew/` looks at the work.
+- `core/`: `chat/`, `settings/` (one file per tab), calling the API and polling; `modules.ts` says what a module can add
+- `modules/`: `index.ts` is the list, with the tabs and pieces of `connections/`, `memory/` and `skills/`
+- `ui/`: shared parts that know nothing of the app. `styles/tokens.css` holds every colour, size and timing; buttons and fields build on it
+
+One request goes like this: `core/api.ts` → `chat/index.ts` → `conversation.ts` → the main agent calls `start_task` → `tasks/index.ts` → `agent.ts` opens a session → its report goes back to the main agent, and `judge/` looks at the work.
 
 ## To add
 
-- **A provider**: a file in `access/providers/` that is a `Provider`, and its name in `index.ts` there.
-- **A service to pick**: a line in `access/connections/services.ts`.
-- **A tool for the main agent**: an entry in `tools` in `agents/chat/lead.ts`. When to use it goes in its description, or in `prompts.ts` if that is not enough.
-- **A tool for every task**: in `also` in `agents/tasks/agent.ts`.
-- **A kind of agent**: an entry in `agents/profiles/start.ts`.
-- **A helper after a task**: a file in `agents/crew/` that uses `ask`, a call in `index.ts` there, and its name in `CREW` in `settings/types.ts`, which gives it a model in Settings.
-- **Something new to show under an answer**: a `Piece` in `agents/chat/types.ts`, read in `show.ts`, drawn in `web/src/pages/chat/Pieces.tsx`.
-- **A settings tab**: a file in `web/src/pages/settings/`, listed in `Settings.tsx`.
-- **An API call**: a line in `api/index.ts`; the work itself belongs in its own folder.
+- **A module**: a folder in `src/server/modules/` whose `index.ts` has a `Module`, and its name in the list in `index.ts` there. If it has something on the page, the same in `src/web/modules/`. If the core has no place yet for what it needs, add that to the type, in words that fit any module.
+- **A provider**: a module with a `provider`.
+- **A service to pick**: a line in `modules/connections/services.ts`.
+- **A tool for the main agent or for every task**: in the module it belongs to, in `open`. One that is part of the core goes in `chat/lead.ts` or `tasks/agent.ts`. When to use it goes in its description, or in the instructions if that is not enough.
+- **A kind of agent**: an entry in `core/profiles/start.ts`.
+- **A helper after a task**: `after` in a module, with `ask` from `core/judge/ask.ts`. Its name in `CREW` in `core/settings/types.ts` gives it a model in Settings.
+- **Something new to show under an answer**: a `piece` in a module, or a `Piece` in `core/chat/types.ts`, read in `show.ts` there and drawn in `src/web/core/chat/Pieces.tsx`.
+- **A settings tab**: a `tab` in a module on the page, or a file in `src/web/core/settings/`, listed in `Settings.tsx`.
+- **An API call**: in `api` of a module, or a line in `core/api.ts`; the work itself belongs in its own file.
 
 ## Rules
 
-- Each feature in its own folder, with small files. Others use its `index.ts`; types the page needs too are in `types.ts`.
+- Each feature in its own folder, with small files. Types the page needs too are in `types.ts`.
 - What is told to a model is code like any other: change it only on purpose, and say so.
 - Data goes in `~/.seraphim`, never in the repo, and there are no environment variables.
 - Throw `Refused` when the person or a model asked for something that cannot be. Its text goes back to them, so say what to do instead.
@@ -59,12 +63,12 @@ One request goes like this: `api` → `chat/index.ts` → `conversation.ts` → 
 
 ## The package
 
-`npm pack` builds the page and turns `src/` into JavaScript in `dist/`, because Node does not run TypeScript from an installed package. `PACKAGED` in `core/paths.ts` is true only there. It leaves out the login of a Claude plan, which Anthropic does not allow in an app others install, and work on the app's own source, which is not there.
+`npm pack` builds the page and turns `src/server/` into JavaScript, both in `dist/`, because Node does not run TypeScript from an installed package. `PACKAGED` in `core/paths.ts` is true only there. It leaves out the login of a Claude plan, which Anthropic does not allow in an app others install, and work on the app's own source, which is not there.
 
 To release: start the Release workflow by hand on `main` (`.github/workflows/release.yml`) and pick how to raise the version. It runs the checks, saves the version on `main`, makes the tag, and puts the package on the Releases page and, with the token in the secret `NPM_TOKEN`, on npm.
 
 ## Check
 
-`npm run typecheck && npm test`, a few seconds together. Tests use a made-up provider and a home folder of their own: set `process.env.HOME` before importing anything from `src/`. To test a restart, import a file again with `?name` behind it; only that file starts anew, so what is saved is kept in the `index.ts` of its folder.
+`npm run typecheck && npm test`, a few seconds together. Tests use a made-up provider and a home folder of their own: set `process.env.HOME` before importing anything from `src/server/`, then import `src/server/modules/index.ts`, or there are no modules. To test a restart, import a file again with `?name` behind it; only that file starts anew, so what is saved is kept in the `index.ts` of its folder.
 
 Do not start, stop or restart the app: the person runs it, and that ends the tasks at work.

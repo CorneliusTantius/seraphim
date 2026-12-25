@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gist, markdown, opening, points } from "../web/src/lib/markdown.ts";
+import { gist, markdown, opening, points } from "../src/web/ui/markdown/read.ts";
 
 /** Writes the elements out, with < and > in text as ‹ and ›, so that text can't pass for a tag. */
 const show = (node: any): string => Array.isArray(node) ? node.map(show).join("") : node == null || typeof node === "boolean" ? "" : typeof node !== "object" ? String(node).replace(/</g, "‹").replace(/>/g, "›")

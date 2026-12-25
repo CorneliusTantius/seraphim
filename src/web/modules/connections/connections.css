@@ -1,0 +1,3 @@
+.connect .line{min-height:56px}
+.connect .name small{display:block;max-width:none;text-align:left}
+.connect .on{color:var(--good)}

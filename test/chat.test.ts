@@ -3,14 +3,15 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import type { Shown } from "../src/agents/chat/types.ts";
-import type { Provider, Tool } from "../src/access/providers/types.ts";
+import type { Shown } from "../src/server/core/chat/types.ts";
+import type { Provider, Tool } from "../src/server/core/providers/types.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "app-")));
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
-const { providers } = await import("../src/access/providers/index.ts"), { saveSettings } = await import("../src/settings/index.ts");
-const { concludeCard, newChat, readChat, sawAnswers, sendMessage, stopAnswer } = await import("../src/agents/chat/index.ts");
+await import("../src/server/modules/index.ts");
+const { providers } = await import("../src/server/core/providers/index.ts"), { saveSettings } = await import("../src/server/core/settings/index.ts");
+const { concludeCard, newChat, readChat, sawAnswers, sendMessage, stopAnswer } = await import("../src/server/core/chat/index.ts");
 
 /** Answers with what it was given, waits on "wait" until stopped, and fails on "fail". */
 const resumed: (string | undefined)[] = [], leadTools: Tool[][] = [];
@@ -33,14 +34,14 @@ providers.one = fake("one", closed); providers.two = fake("two", closed);
 
 test("providers keep to the app's folder, whatever the shell has set", async () => {
   process.env.ANTHROPIC_API_KEY = "stray";
-  const { claudeEnv, PI_DIR } = await import("../src/access/providers/homes.ts?stray" as "../src/access/providers/homes.ts");
+  const { claudeEnv } = await import("../src/server/modules/claude/home.ts?stray" as "../src/server/modules/claude/home.ts"), { PI_DIR } = await import("../src/server/modules/pi/provider.ts");
   assert.deepEqual([claudeEnv.CLAUDE_CONFIG_DIR, PI_DIR], ["claude", "pi"].map((d) => join(home, ".seraphim", d)));
   assert.ok(!("ANTHROPIC_API_KEY" in claudeEnv));
 });
 
 test("one provider that fails leaves the others usable", async () => {
   providers.broken = { ...providers.one, look: async () => { throw new Error("no network"); } };
-  const { accounts, errors } = await (await import("../src/access/providers/index.ts")).listAccounts();
+  const { accounts, errors } = await (await import("../src/server/core/providers/index.ts")).listAccounts();
   delete providers.broken;
   assert.deepEqual(errors, ["no network"]);
   assert.deepEqual(accounts.find((a) => a.provider === "one")!.models.map((m) => m.id), ["one/a/b", "one/plain"]);
@@ -54,7 +55,7 @@ test("nothing is sent before a model is picked", () => assert.throws(() => sendM
 
 test("only a connected model and one of its thinking levels can be saved", async () => {
   for (const bad of [{ model: "constructor/a", thinking: "low" }, { model: "onea/b", thinking: "low" }, { model: "one/x", thinking: "low" }, { model: "one/a/b", thinking: "max" }, { model: "one/plain", thinking: "low" }, { thinking: "low" }])
-    await assert.rejects(saveSettings(bad), { constructor: (await import("../src/core/errors.ts")).Refused });
+    await assert.rejects(saveSettings(bad), { constructor: (await import("../src/server/core/errors.ts")).Refused });
   assert.deepEqual(await saveSettings({ model: "one/a/b", thinking: "high" }), { model: "one/a/b", thinking: "high", tasks: 5 });
 });
 
@@ -86,7 +87,7 @@ test("another provider starts over, and so does a new chat while one is answerin
 });
 
 test("every task has a card of its own under the request, and the answer is written on it", async () => {
-  const { continueTask, startTask, stopTask } = await import("../src/agents/tasks/index.ts"), wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const { continueTask, startTask, stopTask } = await import("../src/server/core/tasks/index.ts"), wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const look = () => read().map((m) => [m.from, m.task && `${m.task.title} ${m.task.state}`]);
   newChat({});
   await startTask({ title: "early", goal: "look first" }, ""); await wait(200);
@@ -110,7 +111,7 @@ test("every task has a card of its own under the request, and the answer is writ
 });
 
 test("a word that a task has started is left out, and a tapped button says which answer it belongs to", async () => {
-  const { startTask } = await import("../src/agents/tasks/index.ts"), open = providers.two.open;
+  const { startTask } = await import("../src/server/core/tasks/index.ts"), open = providers.two.open;
   let said = ""; providers.two.open = (setup) => { const c = open(setup); return setup.tools === "coding" ? c : { ...c, async send(text, _m, _t, onText) { said = text; if (text === "go") await startTask({ title: "job", goal: "look" }, ""); onText(text === "go" ? "I've started both, read-only: the scripts and the sizes." : "Fine", true); } }; };
   newChat({}); sendMessage({ text: "go" }); await new Promise((r) => setTimeout(r, 200));
   assert.deepEqual((await settled()).map((m) => [m.text, m.task?.title]), [["go", undefined], ["Fine", "job"]]);
@@ -121,7 +122,7 @@ test("a word that a task has started is left out, and a tapped button says which
 });
 
 test("what a task found is not lost when the answer about it fails", async () => {
-  const { startTask } = await import("../src/agents/tasks/index.ts"), open = providers.two.open;
+  const { startTask } = await import("../src/server/core/tasks/index.ts"), open = providers.two.open;
   newChat({}); providers.two.open = (setup) => { const c = open(setup); return { ...c, send: async (text, ...rest) => { if (text.startsWith("A note")) throw new Error("no credit"); await c.send(text, ...rest); } }; };
   sendMessage({ text: "wait" }); await startTask({ title: "find", goal: "look" }, ""); stopAnswer({}); await new Promise((r) => setTimeout(r, 200));
   const { text, error } = (await settled()).at(-1)!;
@@ -151,7 +152,7 @@ test("the main agent can show things under its answer, and hears what is wrong w
 });
 
 test("each workspace has a chat of its own, and tells when something is new in another", async () => {
-  const { addWorkspace, removeWorkspace } = await import("../src/access/workspaces/index.ts"), { startTask } = await import("../src/agents/tasks/index.ts");
+  const { addWorkspace, removeWorkspace } = await import("../src/server/core/workspaces/index.ts"), { startTask } = await import("../src/server/core/tasks/index.ts");
   const [a, b] = ["a", "b"].map((name) => { const path = join(home, name); mkdirSync(path); addWorkspace({ path }); return path; });
   const done = async (workspace: string) => { while (readChat({ workspace }).live.length) await new Promise((r) => setTimeout(r, 1)); return readChat({ workspace }); };
   sendMessage({ workspace: a, text: "wait" });
@@ -167,7 +168,7 @@ test("each workspace has a chat of its own, and tells when something is new in a
   assert.deepEqual(readChat({ workspace: b }).elsewhere, {});
   newChat({ workspace: a });
   assert.equal(readChat({ workspace: b }).messages.length, 2);
-  const again: typeof import("../src/agents/chat/index.ts") = await import(`../src/agents/chat/index.ts?${"apart"}`);
+  const again: typeof import("../src/server/core/chat/index.ts") = await import(`../src/server/core/chat/index.ts?${"apart"}`);
   assert.deepEqual([a, b].map((workspace) => again.readChat({ workspace }).messages.length), [0, 2]);
   sendMessage({ workspace: a, text: "wait" }); const offer = (lines: string) => leadTools.at(-1)!.find((t) => t.name === "show")!.run({ kind: "connect", lines });
   await offer("linear\nNotion"); await assert.rejects(offer("Acme"), /cannot be connected with a tap/); stopAnswer({ workspace: a });
@@ -178,7 +179,7 @@ test("each workspace has a chat of its own, and tells when something is new in a
 });
 
 test("the chat goes on after a restart, and one cut off in the middle says so", async () => {
-  const start = (name: string): Promise<typeof import("../src/agents/chat/index.ts")> => import(`../src/agents/chat/index.ts?${name}`);
+  const start = (name: string): Promise<typeof import("../src/server/core/chat/index.ts")> => import(`../src/server/core/chat/index.ts?${name}`);
   newChat({}); sendMessage({ text: "hi" }); await settled(); assert.equal(resumed.at(-1), undefined);
   sendMessage({ text: "wait" }); await new Promise((r) => setTimeout(r, 5));
   const second = await start("second");
@@ -187,21 +188,21 @@ test("the chat goes on after a restart, and one cut off in the middle says so", 
   while (second.readChat({}).live.length) await new Promise((r) => setTimeout(r, 1));
   assert.equal(resumed.at(-1), "kept");
   assert.match(second.readChat({}).messages.at(-1)!.text, /^two plain  still there/);
-  const { startTask, stopTask } = await import("../src/agents/tasks/index.ts");
+  const { startTask, stopTask } = await import("../src/server/core/tasks/index.ts");
   await startTask({ title: "long", goal: "wait" }, "");
   const id = [...readChat({}).messages, ...second.readChat({}).messages].findLast((m) => m.task)!.task!.id;
-  const { onTask }: typeof import("../src/agents/tasks/index.ts") = await import(`../src/agents/tasks/index.ts?${"after"}`), cut: string[] = [];
+  const { onTask }: typeof import("../src/server/core/tasks/index.ts") = await import(`../src/server/core/tasks/index.ts?${"after"}`), cut: string[] = [];
   onTask((t) => cut.push(`${t.title} ${t.state} ${t.rounds.at(-1)!.error}`)); assert.deepEqual(cut, ["long stopped Seraphim was restarted"]);
   stopTask({ id, workspace: "" }); second.newChat({}); newChat({});
   assert.deepEqual((await start("third")).readChat({}), { messages: [], live: [], sdk: undefined, choice: { model: "two/plain", thinking: "" }, elsewhere: {} });
 });
 
 test("a note that was not passed on yet is still passed on after a restart", async () => {
-  const start = (name: string): Promise<typeof import("../src/agents/chat/index.ts")> => import(`../src/agents/chat/index.ts?${name}`);
+  const start = (name: string): Promise<typeof import("../src/server/core/chat/index.ts")> => import(`../src/server/core/chat/index.ts?${name}`);
   const first = await start("waiting"), done = async (chat: typeof first) => { while (chat.readChat({}).live.length) await new Promise((r) => setTimeout(r, 1)); return chat.readChat({}).messages; };
   first.newChat({}); first.sendMessage({ text: "hi" }); await done(first);
   first.sendMessage({ text: "wait" });
-  const { startTask } = await import("../src/agents/tasks/index.ts");
+  const { startTask } = await import("../src/server/core/tasks/index.ts");
   await startTask({ title: "kept", goal: "look again" }, ""); await new Promise((r) => setTimeout(r, 200));
   assert.deepEqual([first.readChat({}).messages.length, first.readChat({}).messages[4].text], [5, ""]); // still waiting for the chat to be free
   const told = await done(await start("restarted"));

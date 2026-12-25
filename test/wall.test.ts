@@ -12,7 +12,7 @@ process.on("exit", () => rmSync(home, { recursive: true, force: true })); // las
 mkdirSync(folder, { recursive: true });
 mkdirSync(join(home, ".config/gh"), { recursive: true });
 writeFileSync(join(home, ".config/gh/hosts.yml"), "login"); writeFileSync(join(home, ".config/other"), "secret"); writeFileSync(join(home, ".bashrc"), "secret"); writeFileSync(join(area, "near"), "near");
-const { taskEnv, walledShell, wallProblem } = await import("../src/access/providers/wall.ts"), { areaOf, addWorkspace } = await import("../src/access/workspaces/index.ts");
+const { taskEnv, walledShell, wallProblem } = await import("../src/server/core/wall.ts"), { areaOf, addWorkspace } = await import("../src/server/core/workspaces/index.ts");
 const skip = wallProblem() || false, closed = /No such file|not permitted/;
 const sh = async (command: string) => (await promisify(execFile)(walledShell(area), [command], { cwd: folder, env: taskEnv })).stdout.trim();
 
@@ -40,7 +40,7 @@ test("a folder it may only look into can be read, not changed", { skip }, async 
 });
 
 test("says what is wrong when bwrap is missing or blocked, and nothing when it works", { skip: skip || (process.platform !== "linux" && "bwrap is for Linux") }, () => {
-  const bin = join(home, "bin"), ask = (PATH?: string) => execFileSync(process.execPath, ["-e", `import(${JSON.stringify(new URL("../src/access/providers/wall.ts", import.meta.url).href)}).then((w) => console.log(w.wallProblem()))`], { env: { ...process.env, PATH: PATH ?? process.env.PATH }, encoding: "utf8" }).trim();
+  const bin = join(home, "bin"), ask = (PATH?: string) => execFileSync(process.execPath, ["-e", `import(${JSON.stringify(new URL("../src/server/core/wall.ts", import.meta.url).href)}).then((w) => console.log(w.wallProblem()))`], { env: { ...process.env, PATH: PATH ?? process.env.PATH }, encoding: "utf8" }).trim();
   mkdirSync(bin); symlinkSync("/usr/bin/env", join(bin, "env"));
   assert.equal(ask(), "");
   assert.match(ask(bin), /bwrap is missing[^]*apt install bubblewrap/);

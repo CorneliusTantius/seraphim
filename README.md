@@ -61,5 +61,3 @@ Open http://127.0.0.1:20100 and add an account: a Claude plan, an API key, or [a
 - [Everything in detail](docs/guide.md)
 - [How the code is put together](AGENTS.md)
 - [MIT license](LICENSE)
-
-Built on the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) and [pi](https://pi.dev), with ideas from [Ponytail](https://github.com/DietrichGebert/ponytail) and [Humanizer](https://github.com/blader/humanizer).

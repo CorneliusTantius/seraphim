@@ -4,14 +4,15 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { APP } from "../src/core/app.ts";
+import { APP } from "../src/server/core/app.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), work = join(home, "work"), own = join(home, ".seraphim/work/3");
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true }));
 APP.port = 0; // any free one
 mkdirSync(join(work, "out"), { recursive: true }); mkdirSync(own, { recursive: true });
-const { server } = await import("../src/server.ts"), { addWorkspace } = await import("../src/access/workspaces/index.ts"), { readPiece } = await import("../src/agents/chat/show.ts");
+await import("../src/server/modules/index.ts");
+const { server } = await import("../src/server/index.ts"), { addWorkspace } = await import("../src/server/core/workspaces/index.ts"), { readPiece } = await import("../src/server/core/chat/show.ts");
 after(() => { server.close(); server.closeAllConnections(); });
 if (!server.listening) await new Promise((yes) => server.once("listening", yes));
 addWorkspace({ path: work });

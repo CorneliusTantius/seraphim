@@ -8,8 +8,8 @@ const home = realpathSync(mkdtempSync(join(tmpdir(), "app-"))), work = join(home
 process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
 mkdirSync(join(work, "shop"), { recursive: true }); mkdirSync(play);
-const { addWorkspace } = await import("../src/access/workspaces/index.ts");
-const { deleteMemory, forget, markMemories, memoryFor, readMemories, remember, searchMemory } = await import("../src/knowledge/memory/index.ts");
+const { addWorkspace } = await import("../src/server/core/workspaces/index.ts");
+const { deleteMemory, forget, markMemories, memoryFor, readMemories, remember, searchMemory } = await import("../src/server/modules/memory/store.ts");
 addWorkspace({ path: work }); addWorkspace({ path: play });
 const wordOf = (text: string) => text.split(" ").at(-1)!, inFile = (text: string) => readFileSync(join(home, ".seraphim/memory.db")).includes(text);
 const texts = () => readMemories().map((m) => m.text);

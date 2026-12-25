@@ -1,0 +1,2 @@
+.fact{flex:1;min-width:0}
+.fact small{padding:0 var(--s2) var(--s2);line-height:1.4;overflow-wrap:anywhere}
