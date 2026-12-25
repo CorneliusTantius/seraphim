@@ -3,7 +3,6 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/seraphim-ai"><img src="https://img.shields.io/npm/v/seraphim-ai?logo=npm&color=cfcfd1&labelColor=161617" alt="npm version"></a>
   <img src="https://img.shields.io/badge/Node-22.18%2B-cfcfd1?logo=nodedotjs&logoColor=white&labelColor=161617" alt="Node 22.18 or newer">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-cfcfd1?labelColor=161617" alt="MIT license"></a>
 </p>
@@ -33,15 +32,6 @@ Open http://127.0.0.1:20100 and add an account: a Claude plan, an API key, or [a
 | **Linux** | `bubblewrap` |
 | **macOS** | nothing |
 | **Windows** | WSL, then as on Linux |
-
-### Or from npm
-
-```sh
-npm install -g seraphim-ai
-seraphim-ai
-```
-
-The same app, but without Claude plans: there Claude needs an API key or a Console account.
 
 ## What it does
 

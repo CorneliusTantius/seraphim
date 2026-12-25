@@ -14,9 +14,9 @@ Needs Node 22.18 or newer, and something to keep tasks inside their workspace. S
 
 It starts the server in the background on http://127.0.0.1:20100 and shows a menu: `T` Tailscale on/off, `S` install or remove the systemd service, `R` restart, `H` hide (the server keeps running), `Q` stop.
 
-To update the source: `git pull`, `npm install` and `npm start`, then `R` in the menu. The one from npm: `npm install -g seraphim-ai@latest`, then `R`.
+To update: `git pull`, `npm install` and `npm start`, then `R` in the menu.
 
-The one from npm cannot use a Claude plan. Claude works there with an API key or an Anthropic Console account; the other providers are all the same. Both use the same port and the same `~/.seraphim`, so run one of them at a time.
+Installing it from npm (`seraphim-ai`) is not recommended. That one cannot use a Claude plan, only an API key or an Anthropic Console account, and it gets changes later. It uses the same port and the same `~/.seraphim`, so do not run both at once.
 
 For development: `npm run dev` rebuilds on changes (reload the page yourself), `npm test`, `npm run typecheck`. [AGENTS.md](../AGENTS.md) says where everything is, how to add to it, and the rules.
 
