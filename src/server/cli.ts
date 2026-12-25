@@ -2,13 +2,14 @@
 // `npm start`, or `seraphim-ai` when installed as a package: runs the server and shows a tiny menu.
 // With the systemd user service installed (S toggles it), systemd runs the server: it starts at boot and comes back after a crash.
 // Without it, the server is a detached background process tracked by the pid file.
-// H (or Ctrl+C) leaves the server running; Q stops it; R restarts it; T toggles `tailscale serve` on the app port.
+// H (or Ctrl+C) leaves the server running; Q stops it; R restarts it; T and C open and close the ways in from other devices. Only T closes Tailscale, so it is there again whenever the server is, also after a reboot; Q closes Cloudflare, and the next start opens it again.
 import { spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { emitKeypressEvents } from "node:readline";
 import { join } from "node:path";
 import { APP } from "./core/app.ts";
+import { links, rememberLinks, reopenLinks } from "./core/links.ts";
 import { DATA_DIR, PACKAGED, SOURCE, START } from "./core/paths.ts";
 import { wallProblem } from "./core/wall.ts";
 
@@ -97,37 +98,15 @@ async function stop() {
   rmSync(pidFile, { force: true });
 }
 
-// --- tailscale serve (tailnet-only, never Funnel) ---
-const ts = (...a: string[]) => spawnSync("tailscale", a, { encoding: "utf8" });
-const note = (r: ReturnType<typeof ts>) => (r.error ? String(r.error.message) : (r.stderr + r.stdout).split("\n").filter((l) => l.trim() && !l.startsWith("Warning:")).join("\n"));
-const tsServe = () => { try { return JSON.parse(ts("serve", "status", "--json").stdout)?.TCP?.[port] as { HTTPS?: boolean } | undefined; } catch { return undefined; } };
-const tsHost = () => { try { return String(JSON.parse(ts("status", "--json").stdout).Self.DNSName).replace(/\.$/, ""); } catch { return ""; } };
-
-// Returns a message for the menu to show under the status (empty on success).
-function tsToggle(): string {
-  const on = tsServe();
-  if (on) return note(ts("serve", `--${on.HTTPS ? "https" : "http"}=${port}`, "off"));
-  // https needs HTTPS certs enabled on the tailnet; plain http is still WireGuard-encrypted, so fall back to it.
-  let last = "";
-  for (const scheme of ["https", "http"]) {
-    const r = ts("serve", "--bg", `--${scheme}=${port}`, local);
-    if (r.status === 0) return "";
-    const msg = note(r);
-    if (/denied|operator/i.test(msg)) return `${msg}\nOne-time fix (lets your user manage serve): sudo tailscale set --operator=$USER`;
-    last = msg;
-  }
-  return last;
-}
-
-function show(msg = "") {
+async function show(msg = "") {
+  const ways = await Promise.all(Object.entries(links).map(async ([key, l]) => ({ key, ...l, there: l.installed(), at: await l.address() })));
   if (process.stdout.isTTY) process.stdout.write("\x1b[2J\x1b[H"); // clear screen and move to top
   const svc = installed(), pid = svc ? svcPid() : serverPid();
-  const t = tsServe();
-  console.log(`\n${name}  ${pid ? `running (${svc ? "service, " : ""}pid ${pid})` : "stopped"}  ${local}`);
-  if (hasSystemd) console.log(`Service   ${svc ? `installed, starts at boot${linger() ? "" : " (after you log in)"}` : "not installed"}`);
-  console.log(`Tailscale ${t ? `serving ${t.HTTPS ? "https" : "http"}://${tsHost()}:${port}` : "not served"}`);
-  console.log(`Log       ${logFile}`);
-  console.log(`\n[T] Tailscale on/off${hasSystemd ? `\n[S] ${svc ? "Remove" : "Install"} systemd service` : ""}\n[R] Restart server\n[H] Hide (keep server running)\n[Q] Quit (stop server${svc ? "; the service still starts at next boot" : ""})`);
+  console.log(`\n${name.padEnd(11)}${pid ? `running (${svc ? "service, " : ""}pid ${pid})` : "stopped"}  ${local}`);
+  if (hasSystemd) console.log(`Service    ${svc ? `installed, starts at boot${linger() ? "" : " (after you log in)"}` : "not installed"}`);
+  for (const w of ways) console.log(`${w.name.padEnd(11)}${w.there ? w.at || "off" : `not installed, get it at ${w.get}`}`);
+  console.log(`Log        ${logFile}`);
+  console.log(`${ways.map((w) => `\n[${w.key.toUpperCase()}] ${w.name} ${w.there ? "on/off" : "(not installed)"}`).join("")}${hasSystemd ? `\n[S] ${svc ? "Remove" : "Install"} systemd service` : ""}\n[R] Restart server\n[H] Hide (keep server running)\n[Q] Quit (stop server${svc ? "; the service still starts at next boot" : ""})`);
   if (msg) console.log(`\n${msg}`);
 }
 
@@ -137,7 +116,7 @@ if (!running()) {
   if (problem) { console.error(`\n${name} did not start. ${problem}\n`); process.exit(1); }
   await start().catch((e) => { console.error(String(e.message ?? e)); process.exit(1); });
 }
-show();
+await show(await reopenLinks());
 if (!process.stdin.isTTY) process.exit(0); // e.g. run from a service: server is up, nothing to show
 
 emitKeypressEvents(process.stdin);
@@ -148,13 +127,20 @@ process.stdin.on("keypress", async (_s, k) => {
   if (working && !(k.ctrl && k.name === "c")) return; // or two restarts would run through each other
   working = true;
   if (k.ctrl && k.name === "c" || k.name === "h") { console.log(`\nHidden: the server keeps running. Run ${START} to reopen this menu.`); process.exit(0); }
-  if (k.name === "q") { if (tsServe()) tsToggle(); await stop(); console.log("\nServer stopped."); process.exit(0); }
-  if (k.name === "t") show(tsToggle());
-  if (k.name === "s" && hasSystemd) { show("Working..."); show(await svcToggle().catch((e) => String(e.message ?? e))); }
+  if (k.name === "q") { await rememberLinks(); await links.c.close(); await stop(); console.log("\nServer stopped."); process.exit(0); }
+  const link = links[k.name];
+  if (link?.installed()) {
+    const on = await link.address();
+    await show(`${on ? "Closing" : "Opening"} ${link.name}...`);
+    const msg = await (on ? link.close() : link.open());
+    await rememberLinks();
+    await show(msg);
+  }
+  if (k.name === "s" && hasSystemd) { await show("Working..."); await show(await svcToggle().catch((e) => String(e.message ?? e))); }
   if (k.name === "r") {
-    show("Restarting...");
+    await show("Restarting...");
     const e = installed() ? fail(sc("restart", UNIT)) : await stop().then(start).then(() => "", (x) => String(x.message ?? x));
-    show(e || ((await waitReady()) ? "Restarted." : `server did not come back. Last log lines:\n${tail()}`));
+    await show(e || ((await waitReady()) ? "Restarted." : `server did not come back. Last log lines:\n${tail()}`));
   }
   working = false;
 });

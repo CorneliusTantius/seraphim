@@ -13,6 +13,7 @@ Backend, in `src/server/`:
   - `workspaces/`: the folders tasks may work in, and the repos in them. `files/`: sending the files the person opens
   - `providers/`: all accounts and models, whichever SDK they come from; `types.ts` says what a provider, a conversation and a tool are
   - `wall.ts`: what a task can reach
+  - `links.ts`: the ways to open the page from another device, and who may come in
   - `signin/`: the sign-in going on now, whatever it is for
   - `settings/`: the models with their thinking levels, and the task limit
   - `profiles/`: how the agents work; `start.ts` has what each workspace starts with

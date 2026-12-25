@@ -8,6 +8,7 @@ import "./modules/index.ts"; // first: the chats go on as soon as they are loade
 import { api } from "./core/api.ts";
 import { APP } from "./core/app.ts";
 import { sendFile } from "./core/files/index.ts";
+import { letIn } from "./core/links.ts";
 
 const webDist = fileURLToPath(new URL("../../dist/web/", import.meta.url));
 const mime: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
@@ -25,8 +26,9 @@ export const server = createServer(async (req, res) => {
   const json = (code: number, body: unknown) => send(code, "application/json", Buffer.from(JSON.stringify(body)));
   if (!URL.canParse(req.url ?? "/", "http://x")) return json(400, { error: "bad address" }); // an uncaught throw here would stop the server
   const { pathname: path, searchParams } = new URL(req.url ?? "/", "http://x");
-  // Stops other websites from reaching the API by pointing their own name at this machine.
-  if (path.startsWith("/api/") && !/^(127\.0\.0\.1|localhost|[\w-]+\.[\w-]+\.ts\.net)(:\d+)?$/.test(req.headers.host ?? "")) return json(403, { error: "bad host" });
+  const entry = letIn(req, searchParams.get("key")), closed = `Open the whole link that the menu of ${APP.name} shows, with its key.`;
+  if (entry === "no") return path.startsWith("/api/") ? json(403, { error: closed }) : send(403, "text/plain; charset=utf-8", Buffer.from(closed));
+  if (entry !== "yes") return void res.writeHead(302, { location: "/", "set-cookie": entry.cookie, "cache-control": "no-store", "referrer-policy": "no-referrer" }).end(); // takes the key out of the address
   if (path === "/api/file" && /^(GET|HEAD)$/.test(req.method ?? "")) return sendFile(req, res, searchParams.get("path")).catch((e: Error) => json(404, { error: e.message }));
   if (path.startsWith("/api/")) return api(req, path).then(({ status, body }) => json(status, body));
 

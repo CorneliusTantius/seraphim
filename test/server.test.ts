@@ -35,5 +35,20 @@ test("what has not changed is not sent again, and long answers are sent small", 
 test("other names for this computer, and files outside the page, are refused", async () => {
   assert.equal((await ask("/api/chat", { host: "evil.example" })).status, 403);
   assert.equal((await ask("/api/chat", { host: "me.tail1234.ts.net:20100" })).status, 200);
+  assert.equal((await ask("/", { host: "localhost", "cf-ray": "1" })).status, 403); // came in through Cloudflare, whatever it says
   for (const path of ["/../package.json", "/%2e%2e/package.json", "/..%2fpackage.json", "//"]) assert.notEqual((await ask(path)).status, 200);
+});
+
+test("from the internet nothing opens without the key of the link", async () => {
+  const host = "some-words.trycloudflare.com", { saveJson } = await import("../src/server/core/json.ts");
+  saveJson("cloudflare.json", { key: "right" });
+  for (const path of ["/", "/api/chat", "/api/file?path=/etc/passwd", "/?key=wrong", "/?key="]) assert.equal((await ask(path, { host })).status, 403, path);
+  assert.equal((await ask("/api/chat", { host, cookie: "key=wrong" })).status, 403);
+  const { status, headers } = await ask("/?key=right", { host });
+  assert.deepEqual([status, headers.location], [302, "/"]);
+  const cookie = headers["set-cookie"]![0].split(";")[0];
+  assert.equal((await ask("/api/chat", { host, cookie: `other=1; ${cookie}` })).status, 200);
+  rmSync(join(home, ".seraphim", "cloudflare.json")); // closed: the old key is worth nothing
+  assert.equal((await ask("/api/chat", { host, cookie })).status, 403);
+  assert.equal((await ask("/?key=undefined", { host })).status, 403);
 });

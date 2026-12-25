@@ -12,13 +12,20 @@ Needs Node 22.18 or newer, and something to keep tasks inside their workspace. S
 - macOS: its own sandbox, nothing to install. Tasks cannot read the keychain, so to let them push, sign in with `gh auth login --insecure-storage`.
 - Windows: run it inside WSL, as on Linux, and open the page in your Windows browser. Keep projects inside WSL too: tasks do not see the Windows drives, except for a workspace there.
 
-It starts the server in the background on http://127.0.0.1:20100 and shows a menu: `T` Tailscale on/off, `S` install or remove the systemd service, `R` restart, `H` hide (the server keeps running), `Q` stop.
+It starts the server in the background on http://127.0.0.1:20100 and shows a menu: `T` Tailscale on/off, `C` Cloudflare on/off, `S` install or remove the systemd service, `R` restart, `H` hide (the server keeps running), `Q` stop.
 
 To update: `git pull`, `npm install` and `npm start`, then `R` in the menu.
 
 Installing it from npm (`seraphim-ai`) is not recommended. That one cannot use a Claude plan, only an API key or an Anthropic Console account, and it gets changes later. It uses the same port and the same `~/.seraphim`, so do not run both at once.
 
 For development: `npm run dev` rebuilds on changes (reload the page yourself), `npm test`, `npm run typecheck`. [AGENTS.md](../AGENTS.md) says where everything is, how to add to it, and the rules.
+
+## From your phone
+
+The server only listens on your computer. The menu opens a way in from elsewhere, if the program for it is installed there; on Windows, inside WSL.
+
+- `T`, [Tailscale](https://tailscale.com/download): only for your own devices, always at the same address. The better one for every day. It stays on until you press `T` again, also when Seraphim or the computer restarts.
+- `C`, [Cloudflare](https://developers.cloudflare.com/tunnel/downloads): works on any device, without an account. The address is new each time and open to the whole internet, so the link in the menu carries a key, and nothing opens without it. Who has the link can do all that you can, so do not share it. `C` again makes it worthless. Quitting closes it too, and the next `npm start` opens a new one.
 
 ## Providers
 
