@@ -44,14 +44,14 @@ export const isOwnSource = (path: string) => within(path, own) || within(own, pa
 /** For the main agent of a workspace, which has to pick where a task works. The app itself is on it unless it lies in another one. */
 export const describeWorkspaces = (workspace: string) => [
   ...readWorkspaces().filter((w) => !w.missing && w.path === workspace).map((w) => [`${w.path}${w.isRepo ? " (a repo)" : ""}`, ...w.repos.map((name) => `  ${join(w.path, name)} (a repo)`)].join("\n")),
-  ...(workspace ? [] : ["The person has no workspaces yet. They can add one in Settings > General."]),
+  ...(workspace ? [] : ["The person has no workspaces yet. They can add one in Settings > Workspaces."]),
   ...([workspace, own].includes(areaOf(own)) ? [`${own} (${APP.name}'s own source code)`] : []),
 ].join("\n");
 
 /** The real path of a folder a task may work in, or a refusal the agent can act on. */
 export function allowedFolder(path: string) {
   const real = realFolder(path);
-  if (![...paths(), own].some((w) => within(real, w))) throw new Refused(`${real} is not in a workspace. The person can add it in Settings > General.`);
+  if (![...paths(), own].some((w) => within(real, w))) throw new Refused(`${real} is not in a workspace. The person can add it in Settings > Workspaces.`);
   return real;
 }
 

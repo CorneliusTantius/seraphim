@@ -29,7 +29,7 @@ Settings > Accounts > Add account: pick a provider, then an account or an API ke
 
 ## Workspaces
 
-A workspace is a folder you list in Settings > General: one repo, or a folder with several. Each has one chat with a main agent of its own, and its own tasks and memory. Switch at the top of the chat. The others go on meanwhile; a light next to the name says that one of them is at work or has something new, and the list says which.
+A workspace is a folder you list in Settings > Workspaces: one repo, or a folder with several. Each has one chat with a main agent of its own, and its own tasks and memory. Switch at the top of the chat. The others go on meanwhile; a light next to the name says that one of them is at work or has something new, and the list says which.
 
 - The main agent of one workspace knows nothing of the others, and cannot start or see their tasks.
 - A chat goes on after a restart of the server, until you start a new one.
@@ -61,7 +61,7 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 - Where the wall does not work, a task's commands fail instead of running unprotected.
 - While a task runs, its agent says how many steps the request takes and which one it is at. The card shows them as dots. Tap the card to follow what the agent writes and runs, with what came out. That is only to look at, and only until the answer is there.
 - The main agent says how hard a task is: easy, medium or hard. In Settings > General each of those can have a model; for one without, the main agent picks it, from the account of the default model only. Name a model in the chat, such as "use opus medium", and that is used instead. A follow-up stays on the model of its task.
-- A workspace follows those settings. Open it in Settings > General > Workspaces to give it a default, easy, medium or hard model of its own.
+- A workspace follows those settings. Open it in Settings > Workspaces to give it a default, easy, medium or hard model of its own.
 - A model picked in the chat is for that chat only, until New chat. If a model fails, the card or answer says so and no other one steps in.
 - Every task is kept in `tasks.json`: each request with its model, time, result and the commit of Seraphim that ran it, so that a change to Seraphim can be judged by what came out before and after.
 

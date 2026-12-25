@@ -15,7 +15,7 @@ import { modelName, ModelPicker } from "./ModelPicker";
 import { Switcher } from "./Switcher";
 import "./chat.css";
 
-type Props = { workspace: string; workspaces: Workspace[]; onSwitch: (path: string) => void; connected?: Account[]; onSettings: (tab?: "Accounts") => void };
+type Props = { workspace: string; workspaces: Workspace[]; onSwitch: (path: string) => void; connected?: Account[]; onSettings: (tab?: "Accounts" | "Workspaces") => void };
 
 /** The chat of one workspace. Another one gets a page of its own, so nothing of this one is left on it. */
 export function Chat({ workspace, workspaces, onSwitch, connected, onSettings }: Props) {
@@ -70,7 +70,7 @@ export function Chat({ workspace, workspaces, onSwitch, connected, onSettings }:
 
   return (
     <>
-      <Bar title={APP.name} beside={!!workspaces.length && <Switcher workspaces={workspaces} workspace={workspace} elsewhere={data?.elsewhere ?? {}} onSwitch={onSwitch} onAdd={() => onSettings()} />}>
+      <Bar title={APP.name} beside={!!workspaces.length && <Switcher workspaces={workspaces} workspace={workspace} elsewhere={data?.elsewhere ?? {}} onSwitch={onSwitch} onAdd={() => onSettings("Workspaces")} />}>
         {!!messages.length && <button type="button" class="button quiet" onClick={() => setClearing(true)}><Icon name="plus" />New chat</button>}
         <button type="button" class="button quiet icon" aria-label="Settings" onClick={() => onSettings()}><Icon name="settings" /></button>
       </Bar>

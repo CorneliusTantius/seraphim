@@ -1,10 +1,9 @@
 import { useState } from "preact/hooks";
 import { Models, type ModelsProps } from "./Models";
-import { Workspaces } from "./Workspaces";
 
 export type GeneralProps = ModelsProps & { onTasks: (tasks: number) => Promise<void> };
 
-/** Which models are used, how tasks run, and where they may work. */
+/** Which models are used, and how tasks run. */
 export function General({ settings, onTasks, ...models }: GeneralProps) {
   const [failed, setFailed] = useState("");
   const change = (e: { currentTarget: HTMLSelectElement }) => { setFailed(""); onTasks(Number(e.currentTarget.value)).catch((x: Error) => setFailed(x.message)); };
@@ -17,8 +16,6 @@ export function General({ settings, onTasks, ...models }: GeneralProps) {
       </label>
       <p class="dim">More than this wait in line. Each one at work uses your plan.</p>
       {failed && <p class="danger" role="alert">{failed}</p>}
-      <hr />
-      <Workspaces settings={settings} {...models} />
     </>
   );
 }

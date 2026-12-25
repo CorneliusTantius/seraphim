@@ -62,7 +62,7 @@ export const listConnections = (workspace: string) => `Connected for this worksp
 /** The name as it is written, if the main agent may offer it here. */
 export function connectable(name: string, workspace: string) {
   const is = (n: string) => n.toLowerCase() === name.toLowerCase(), found = addable(workspace).find(is);
-  if (!workspace) throw new Refused("The person has no workspace yet, and a connection belongs to one. They can add it in Settings > General");
+  if (!workspace) throw new Refused("The person has no workspace yet, and a connection belongs to one. They can add it in Settings > Workspaces");
   if (found) return found;
   throw new Refused(of(workspace).some((c) => is(c.name)) ? `${name} is already connected here, so a task can use it` : `${name} cannot be connected with a tap. The person can add it by the address of its MCP server in Settings > Connections`);
 }

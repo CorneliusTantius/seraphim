@@ -45,10 +45,12 @@
 .loading i{height:48px;border-radius:var(--round);background:var(--raised);animation:pulse .7s infinite alternate}
 @media(max-width:600px){
   .settings{grid-template-columns:minmax(0,1fr);grid-template-rows:max-content 1fr;min-height:68dvh}
-  .settings nav{grid-template-columns:repeat(3,1fr)}
-  .settings nav .button{justify-content:center;padding-inline:2px;font-size:var(--small)}
+  .settings nav{display:flex;flex-wrap:wrap}
+  .settings nav .button{flex:auto;justify-content:center;padding-inline:2px;font-size:var(--small)}
 }
 .group{display:grid;gap:var(--s2)}
+.group.list{gap:0}
+.group.list .list{border-width:1px 0 0;border-radius:0}
 .group h4{font-size:var(--small);font-weight:500;color:var(--dim)}
 .group .list{overflow:hidden}
 .group li{align-items:center}
