@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import type { Account } from "../../../../src/providers/types";
-import { type Choice, LEVELS, type Settings, type What } from "../../../../src/settings/types";
+import { type Choice, CREW, LEVELS, type Settings, type What } from "../../../../src/settings/types";
 import { APP } from "../../../../src/core/app";
 import { modelName, ModelPicker } from "../chat/ModelPicker";
 
@@ -12,7 +12,7 @@ export function Models({ settings, connected, onPick, workspace }: ModelsProps &
   if (!settings || (connected && !connected.length)) return null;
   const main = (what: What) => (what === "default" ? settings : settings[what]), own = workspace ? settings.own?.[workspace] ?? {} : undefined;
   const row = (what: What) => {
-    const label = what[0].toUpperCase() + what.slice(1), usual = main(what), auto = `${APP.name} picks`, none = own ? `Main: ${usual?.model ? `${modelName(connected, usual.model)}${usual.thinking && ` ${usual.thinking}`}` : auto}` : what === "default" ? undefined : auto;
+    const label = what[0].toUpperCase() + what.slice(1), usual = main(what), auto = CREW.some((c) => c === what) ? "Same as the task" : `${APP.name} picks`, none = own ? `Main: ${usual?.model ? `${modelName(connected, usual.model)}${usual.thinking && ` ${usual.thinking}`}` : auto}` : what === "default" ? undefined : auto;
     return (
       <div class="row" key={what}>
         <span>{label}</span>
@@ -30,6 +30,9 @@ export function Models({ settings, connected, onPick, workspace }: ModelsProps &
       <h3>For tasks</h3>
       <div>{LEVELS.map(row)}</div>
       <p class="dim">You can also name one in the chat, such as "use opus medium".</p>
+      <h3>After a task</h3>
+      <div>{CREW.map(row)}</div>
+      <p class="dim">The judge scores it, the librarian keeps what is worth remembering, and the builder improves skills and agents.</p>
       {error}
     </section>
   );

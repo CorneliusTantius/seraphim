@@ -19,7 +19,7 @@ export function Message({ message, workspace, nameOf, finished, live, onPick, on
   const dots = <span class="dots" role="status" aria-label="Thinking"><i /><i /><i /></span>;
   const told = !!show.length && message.text.trim().split("\n").every((l, i) => i < 3 && /^[-*] .{1,40}$/.test(l)); // the card has room for all of it, so it is not said twice
   const conclude = !live && <button type="button" class="button" onClick={() => { setOpen(false); onConclude(!concluded); }}>{concluded ? "Reopen" : "Conclude"}</button>;
-  const by = task && `${nameOf(task.model)}${task.thinking && ` · ${task.thinking}`}`;
+  const by = task && `${task.profile ? `${task.profile} · ` : ""}${nameOf(task.model)}${task.thinking && ` · ${task.thinking}`}`;
   if (task) return (
     <>
       <Card at={id} task={task} by={by!} concluded={concluded} onOpen={() => setOpen(true)} onStop={() => onStop(task.id)}>

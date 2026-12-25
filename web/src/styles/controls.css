@@ -12,6 +12,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .button.icon{width:var(--control);padding:0}
 
 .field{display:grid;gap:var(--s1);color:var(--dim);font-size:var(--small)}
+.field :is(input,select){color:var(--fg)}
 :where(input:not([type=radio]),select){width:100%;height:calc(var(--control) + 6px);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--round);background:var(--bg);color:var(--fg);font-size:var(--text);transition:border-color var(--fast)}
 :is(input,select):is(:hover,:focus){border-color:var(--line-lit)}
 ::placeholder{color:var(--dim);opacity:.7}

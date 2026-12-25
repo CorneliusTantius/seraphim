@@ -4,6 +4,7 @@ import { addConnection, readConnections, removeConnection, shareConnection } fro
 import { listAccounts, listLimits } from "../providers/index.ts";
 import { Refused } from "../core/errors.ts";
 import { deleteMemory, readMemories } from "../memory/index.ts";
+import { deleteProfile, readProfiles, saveProfile, undoProfile } from "../profiles/index.ts";
 import { readSettings, saveSettings } from "../settings/index.ts";
 import { deleteSkill, readSkills } from "../skills/index.ts";
 import { answerSignIn, begin, cancelSignIn, readSignIn, signOut, startSignIn } from "../signin/index.ts";
@@ -47,6 +48,10 @@ async function route(call: string, req: IncomingMessage): Promise<unknown> {
   if (call === "POST /api/memories/delete") return deleteMemory(await json(req));
   if (call === "GET /api/skills") return readSkills();
   if (call === "POST /api/skills/delete") return deleteSkill(await json(req));
+  if (call === "GET /api/agents") return readProfiles(query(req));
+  if (call === "POST /api/agents") return saveProfile(await json(req));
+  if (call === "POST /api/agents/undo") return undoProfile(await json(req));
+  if (call === "POST /api/agents/delete") return deleteProfile(await json(req));
   if (call === "GET /api/chat") return readChat(query(req));
   if (call === "POST /api/chat") return sendMessage(await json(req, 200_000));
   if (call === "POST /api/chat/model") return pickChatModel(await json(req));

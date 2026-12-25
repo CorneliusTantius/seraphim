@@ -53,8 +53,8 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 - A task that needs no project gets an empty folder in `~/.seraphim/work`.
 - At most five run at once; change it in Settings > General. The next ones wait on their own card and start by themselves, and so does one that needs a folder another is changing. Restarting the server stops them all; the main agent then asks whether to go on.
 - Its agent has one tool, a shell, for everything: reading, editing, testing, git. It may use it in its workspace without asking. That includes files such as `.npmrc`, `.husky` and `.git`, so the wall is all that limits it. The rest of your home folder is closed to it: other projects, keys, logins and shell settings. It also does not get the passwords your shell may have set.
-- When it writes code it is told to write as little as does the whole job: nothing nobody asked for, first what the project already has, and never less checking of input, security or accessibility. That comes from [Ponytail](https://github.com/DietrichGebert/ponytail).
-- The main agent and the tasks are told to write like a person: straight to the point, plain words, no sales talk or stock AI phrases. That comes from [Humanizer](https://github.com/blader/humanizer).
+- The Coder is told to write as little as does the whole job: nothing nobody asked for, first what the project already has, and never less checking of input, security or accessibility. That comes from [Ponytail](https://github.com/DietrichGebert/ponytail).
+- The main agent and the Writer are told to write like a person: straight to the point, plain words, no sales talk or stock AI phrases. That comes from [Humanizer](https://github.com/blader/humanizer).
 - Outside its workspace it can also read the skills it may use, but not change them.
 - The one login it does get is that of the GitHub CLI (`gh`), so that it can push. It is told to push only when asked, but it can do whatever that login may do, in any of your repos.
 - That wall does not cover secrets inside the workspace, such as a `.env` file. The agent is only told not to print those. System files outside your home folder, the internet and servers on this computer stay open.
@@ -73,8 +73,9 @@ Seraphim keeps lasting facts in a small SQLite database. Read or delete them in 
 - Only the librarian writes them, an agent of its own with nothing but the memory. It goes through every task that finishes, with what was asked, run and reported, and usually finds nothing worth keeping. What you tell the main agent to remember goes to it too.
 - After a task it can only write to the workspace of that task, and sees nothing of the others. It can correct a fact there, but takes one back only if a judge found it wrong. Shared memories come from what you say in a chat.
 - After a task that was given memories, a judge says which of them helped and which turned out wrong, and why. The librarian looks at the wrong ones of that workspace again, and corrects them or takes them back. Settings > Memory shows what the judge said, also for shared ones, which only change when you say so.
-- All of that uses the model of the task, so every finished task costs one or two more short runs. It refuses what looks like a password or a key.
+- All of that uses the model of the task, unless you pick others for the judge, the librarian and the builder in Settings > General. Every finished task costs two more short runs, and a third when something is improved. It refuses what looks like a password or a key.
 - They are part of an agent's instructions from the start. When there are too many (about 8000 letters), the shared ones go first, then those that share words with the request, then those that helped most, then the newest. Later messages bring along up to five more that fit. The main agent and the tasks can search for the rest.
+- What is about the same subject goes into one memory instead of a second one next to it, and a task adds two new ones at most. Once a workspace has more than about 4000 letters, and again after every 2000 more, the librarian tidies it after a task: it merges, shortens, and drops what no longer matters. Shared ones are left alone.
 - What an agent corrects or forgets stays in the database, out of use. What you delete is gone.
 - Long conversations are compacted by the SDK itself. The instructions stay, and memories given later are given again.
 
@@ -84,10 +85,19 @@ A skill is a guide for one kind of work, so that the next time does not start fr
 
 - Say "make this a skill" about a finished task. Its agent writes down how it did the work, and the skill builder makes a guide of it. You can also just explain how something is done, or say what to change.
 - Each belongs to one workspace, or is shared if you say so. A task sees the names and descriptions of those it may use, and opens one only when it fits.
-- After a task that opened one or was given memories, a judge scores the work from 1 to 5. It sees what you asked for, what was run and the report, but not the skill, and cannot change anything. It does not open the files itself. Correcting a task in a follow-up lowers its score.
+- After every task a judge scores the work from 1 to 5. It sees what you asked for, what was run and the report, but not the skill, and cannot change anything. It does not open the files itself. Correcting a task in a follow-up lowers its score.
 - Below 5 the builder looks whether the skill is to blame, and if so puts one passage of it right. It only does that for skills of that workspace; shared ones change when you say so. The version before is kept beside it as `SKILL.old.md`, and shown to the builder if the scores went down since.
-- So a task that used a skill costs one or two more short runs, with the model of the task. The score of a task is kept with it in `tasks.json`, and the main agent can tell you how things have been going. The scores are in `scores.json` beside each skill, with the version they were for.
+- The score of a task is kept with it in `tasks.json`, and the main agent can tell you how things have been going. The scores are in `scores.json` beside each skill, with the version they were for.
 - They are plain folders with a `SKILL.md`, the common form. To add one from somebody else, put its folder in `~/.seraphim/skills/shared/`. Tasks follow what it says, so read it first.
+
+## Agents
+
+Each task goes to one of four agents, picked by the main agent: Coder, Maker (videos, design, sound), Investigator (finds out, changes nothing) and Writer. What makes them different is a profile, a short text on how they work, which comes with every task. The main agent has one too. Read and change them in Settings > Agents, or add one of your own.
+
+- Each workspace has its own. All start the same, and what one learns stays there.
+- The judge also says whether a lost point came from a habit, of the task's agent or of the main agent in how it handed the work over. For that it sees your last three messages next to the task. Once a flaw was seen in three tasks, the builder puts one passage of that profile right.
+- If an agent does worse after a change, the builder can take it back. So can you: the last change is shown with a button to undo it.
+- What keeps your things safe is not in a profile, so no change to one can take that away: the workspace a task is kept in, and the rules about git, passwords and reporting.
 
 ## Connections
 
@@ -114,6 +124,7 @@ Everything is in `~/.seraphim`, and there are no environment variables to set. T
 - `chats.json`: the chat of each workspace
 - `tasks.json`, `work/`: every task, and the files of those that need no project
 - `memory.db`: what it remembers
+- `profiles.json`: what is different about the agents of each workspace, with their scores
 - `skills/`: a folder for each workspace and one for the shared ones, with the skills in them
 - `walls/`: made by itself, what keeps tasks in their workspace
 - `claude/`, `pi/`: each provider's own login, settings and sessions, apart from any Claude Code or pi you use yourself
@@ -124,16 +135,17 @@ Everything is in `~/.seraphim`, and there are no environment variables to set. T
 Backend, in `src/`:
 
 - `cli.ts`, `server.ts`: the menu, and the server for the page and the API (this computer only)
-- `core/`: name and port, data folder, saving files, errors; `writing.ts` has how agents write what people read
+- `core/`: name and port, data folder, saving files, errors
 - `providers/`: one file per SDK (`claude.ts`, `pi.ts`), listed in `index.ts`; `homes.ts` has their folders, `apis.ts` the custom APIs, `wall.ts` what a task can reach
 - `chat/`: one conversation for each workspace; `lead.ts` has what the main agent is told and can do
 - `files/`: sending the files the person opens
-- `tasks/`: running work in sessions of its own; `code.ts` has how their agents go about code
+- `tasks/`: running work in sessions of its own
+- `profiles/`: how the agents work; `start.ts` has what each workspace starts with
 - `workspaces/`: the folders tasks may work in, and the repos in them
 - `memory/`: saving, finding and handing out what is remembered
 - `connections/`: the services tasks can use; `mcp.ts` is all that talks to them
 - `skills/`: saving, listing and handing out guides for kinds of work
-- `crew/`: the agents that work in the background, one file each: `librarian.ts` keeps the memory, `builder.ts` writes skills, `judge.ts` scores
+- `crew/`: the agents that work in the background, one file each: `librarian.ts` keeps the memory, `builder.ts` writes skills and improves agents, `judge.ts` scores
 - `signin/`: the sign-in going on now, whichever provider it is for
 - `settings/`: the models with their thinking levels and the task limit; saves to `~/.seraphim/settings.json`
 - `api/`: the list of API calls, one line each

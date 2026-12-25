@@ -7,13 +7,14 @@ import { SECRET } from "../core/secret.ts";
 import type { Tool } from "../providers/types.ts";
 import type { Mark, Memory } from "./types.ts";
 
-const FILE = join(DATA_DIR, "memory.db"), LONGEST = 500, ROOM = 8000; // letters: one memory, and all that an agent is given at once
+const FILE = join(DATA_DIR, "memory.db"), LONGEST = 800, ROOM = 8000; // letters: one memory, and all that an agent is given at once
 const db = new DatabaseSync(FILE);
 chmodSync(FILE, 0o600);
 // One table that can be searched by word. What an agent replaces or forgets keeps its row with a `goneAt`, so that it can be looked back on.
 db.exec("CREATE VIRTUAL TABLE IF NOT EXISTS memories USING fts5(text, workspace UNINDEXED, savedAt UNINDEXED, goneAt UNINDEXED, tokenize = 'porter unicode61')");
 db.exec("CREATE TABLE IF NOT EXISTS marks (memory INTEGER, task INTEGER, helped INTEGER, why TEXT, PRIMARY KEY (memory, task))"); // what the judge says, once for each task
 db.exec("PRAGMA secure_delete = ON; INSERT INTO memories (memories, rank) VALUES ('secure-delete', 1)"); // or what was deleted could still be read in the file
+db.exec("CREATE TABLE IF NOT EXISTS tidied (workspace TEXT PRIMARY KEY, letters INTEGER)"); // how much was left the last time
 const COLUMNS = `rowid AS id, workspace, text, savedAt, (SELECT count(*) FROM marks WHERE memory = memories.rowid AND helped) AS helped,
   (SELECT iif(helped, NULL, why) FROM marks WHERE memory = memories.rowid ORDER BY marks.rowid DESC LIMIT 1) AS wrong`;
 const rows = (sql: string, ...values: (string | number)[]) => db.prepare(sql).all(...values) as Memory[];
@@ -43,26 +44,28 @@ function pick(id: string, workspace: string, sharedToo: boolean) {
   return found;
 }
 
-/** Saves for `workspace`, or with `sharedToo` also for everywhere if it says so. A correction stays where the old fact was. One that looks like another is only saved once the agent has said how they relate, or old and new would both be handed out. */
+/** Saves for `workspace`, or with `sharedToo` also for everywhere if it says so. A correction stays where the old fact was, and one text can take the place of several. One that looks like another is only saved once the agent has said how they relate, or old and new would both be handed out. */
 export async function remember({ text, where, replaces, different }: Record<string, string | undefined>, workspace: string, sharedToo = false) {
-  const old = replaces?.trim() ? pick(replaces, workspace, sharedToo) : undefined;
-  const place = old ? old.workspace : sharedToo && where?.trim() === "shared" ? "" : workspace, fact = text?.trim().replace(/\s+/g, " ") ?? "";
-  if (!fact || fact.length > LONGEST) throw new Refused(`A memory is one fact of at most ${LONGEST} letters`);
+  const olds = [...new Set(replaces?.match(/\d+/g) ?? [])].map((id) => pick(id, workspace, sharedToo)), few = olds.length > 1 ? 0.25 : 0.5; // when several become one, less of each is left
+  const place = olds.length ? olds[0].workspace : sharedToo && where?.trim() === "shared" ? "" : workspace, fact = text?.trim().replace(/\s+/g, " ") ?? "";
+  if (!fact || fact.length > LONGEST) throw new Refused(`A memory has at most ${LONGEST} letters`);
   if (/^nothing (to|worth)\b/i.test(fact)) throw new Refused("Then there is no need to save anything."); // small models do this
   if (SECRET.test(fact)) throw new Refused("That looks like it holds a password or a key. Those are never saved.");
-  const close = seenBy(workspace).filter((m) => m.id !== old?.id && alike(m.text, fact));
+  const close = seenBy(workspace).filter((m) => !olds.some((o) => o.id === m.id) && alike(m.text, fact));
   const told = `\n${close.map((m) => `- [${m.id}] ${m.workspace || "shared"}: ${m.text}`).join("\n")}`;
-  if (old && !alike(old.text, fact)) throw new Refused(`Not saved: memory ${old.id} is about something else, "${old.text}".${close.length ? ` Did you mean one of these?${told}` : " Save this without replaces, and use forget if the old one is wrong."}`);
-  if (close.length && !old && !/^yes$/i.test(different?.trim() ?? "")) throw new Refused(`Not saved yet, because this looks like:${told}\nIf it says the same, leave it. If it corrects one, pass its number as replaces. If it is another fact, pass different: "yes".`);
-  if (old) drop(old);
+  if (olds.some((o) => o.workspace !== place)) throw new Refused("Those are not of the same place: one is shared and the other is not");
+  const old = olds.find((o) => !alike(o.text, fact, few));
+  if (old) throw new Refused(`Not saved: memory ${old.id} is about something else, "${old.text}".${close.length ? ` Did you mean one of these?${told}` : " Save this without replaces, and use forget if the old one is wrong."}`);
+  if (close.length && !olds.length && !/^yes$/i.test(different?.trim() ?? "")) throw new Refused(`Not saved yet, because this looks like:${told}\nIf it says the same, leave it. If it corrects one or belongs to it, pass its number as replaces, with a text that says all of it that is still true. If it is about something else, pass different: "yes".`);
   const { lastInsertRowid } = db.prepare("INSERT INTO memories (text, workspace, savedAt) VALUES (?, ?, ?)").run(fact, place, Date.now());
+  for (const o of olds) { drop(o); db.prepare("UPDATE OR IGNORE marks SET memory = ? WHERE memory = ? AND helped").run(lastInsertRowid, o.id); } // what it did for others still counts
   return `Saved as memory ${lastInsertRowid}, ${place ? `for ${place} and everything in it` : "shared"}: ${fact}`;
 }
 
-/** At least half the words of the shorter one are in the other. */
-function alike(a: string, b: string) {
+/** At least half the words of the shorter one are in the other, or as large a part as `share` says. */
+function alike(a: string, b: string, share = 0.5) {
   const [x, y] = [a, b].map((t) => new Set(wordsOf(t).map((w) => w.slice(0, 5))));
-  return [...x].filter((w) => y.has(w)).length * 2 >= Math.max(1, Math.min(x.size, y.size)); // one without any words is like nothing
+  return [...x].filter((w) => y.has(w)).length >= Math.max(1, Math.min(x.size, y.size)) * share; // one without any words is like nothing
 }
 
 export async function forget({ memory }: Record<string, string | undefined>, workspace: string) {
@@ -72,6 +75,14 @@ export async function forget({ memory }: Record<string, string | undefined>, wor
 }
 
 const drop = ({ id }: Memory) => db.prepare("UPDATE memories SET goneAt = ? WHERE rowid = ?").run(Date.now(), id);
+
+const lettersOf = (workspace: string) => readMemories().reduce((sum, m) => sum + (m.workspace === workspace ? m.text.length : 0), 0);
+/** The memories of a workspace once they are many and a good deal was added since the last time, for the librarian to tidy. */
+export function untidy(workspace: string) {
+  const last = db.prepare("SELECT letters FROM tidied WHERE workspace = ?").get(workspace)?.letters as number | undefined, now = lettersOf(workspace);
+  return workspace && now > ROOM / 2 && now > (last ?? 0) + ROOM / 4 ? readMemories().filter((m) => m.workspace === workspace).reverse() : [];
+}
+export const tidied = (workspace: string) => void db.prepare("INSERT OR REPLACE INTO tidied (workspace, letters) VALUES (?, ?)").run(workspace, lettersOf(workspace));
 
 /** `found` hears what an agent was shown that way. */
 export const searchMemory = (workspace: string, found = (_: Memory[]) => {}): Tool => ({

@@ -1,13 +1,14 @@
 import { useState } from "preact/hooks";
 import { Modal } from "../../components/modal/Modal";
 import { Accounts, type AccountsProps } from "./Accounts";
+import { Agents } from "./Agents";
 import { Connections } from "./Connections";
 import { General, type GeneralProps } from "./General";
 import { Memories, Skills } from "./Kept";
 import "./settings.css";
 
 /** One tab per subject. Add its name here and its page below. */
-const TABS = ["General", "Accounts", "Connections", "Memory", "Skills"] as const;
+const TABS = ["General", "Accounts", "Connections", "Agents", "Memory", "Skills"] as const;
 export type Tab = (typeof TABS)[number];
 
 export function Settings({ start, workspace, general, accounts, onClose }: { start: Tab; workspace: string; general: GeneralProps; accounts: AccountsProps; onClose: () => void }) {
@@ -20,6 +21,7 @@ export function Settings({ start, workspace, general, accounts, onClose }: { sta
           {tab === "General" && <General {...general} />}
           {tab === "Accounts" && <Accounts {...accounts} />}
           {tab === "Connections" && <Connections workspace={workspace} />}
+          {tab === "Agents" && <Agents workspace={workspace} />}
           {tab === "Memory" && <Memories />}
           {tab === "Skills" && <Skills />}
         </div>

@@ -3,6 +3,7 @@ import { Refused } from "../core/errors.ts";
 import { readJson, saveJson } from "../core/json.ts";
 import { checkChoice, providers, split } from "../providers/index.ts";
 import type { Conversation, OnText } from "../providers/types.ts";
+import { toldMain } from "../profiles/index.ts";
 import { modelsFor } from "../settings/index.ts";
 import type { Choice } from "../settings/types.ts";
 import { onTask, readTasks, stopTask } from "../tasks/index.ts";
@@ -62,16 +63,18 @@ export function stopTaskOf(from: Record<string, unknown>): Chat { stopTask(from)
 
 function openChat(workspace: string, saved: Saved) {
   let { messages, picked, session, ended = [] } = saved; // `ended` is what finished tasks have to say, kept until it is passed on
-  let current: { key: string; conversation: Conversation; id: string; thinking: string } | undefined, running: AbortController | undefined;
+  let current: { key: string; conversation: Conversation; id: string; thinking: string; told: string } | undefined, running: AbortController | undefined;
   let writing: Message | undefined, queue: { text: string; message: Message }[] = []; // what the person sent while another answer was being written
   const memory = memoryFor(workspace);
+  /** The person's last messages, up to the one that is being answered. */
+  const wrote = () => messages.slice(0, writing ? messages.indexOf(writing) : undefined).filter((m) => m.from === "you").slice(-3).map((m) => middle(m.text, 1500)).join("\n\n");
   const open = (key: string, about: string) => {
-    const conversation = providers[key].open({ ...leadSetup(workspace, memory.start(about), memory.compacted, show), session, onSession: (id) => { if (current?.conversation === conversation) { session = id; save(); } } }); // the person may have started a new chat by then
+    const conversation = providers[key].open({ ...leadSetup(workspace, memory.start(about), memory.compacted, show, wrote), session, onSession: (id) => { if (current?.conversation === conversation) { session = id; save(); } } }); // the person may have started a new chat by then
     return conversation;
   };
   if (saved.model && session) {
     const { key, id } = split(saved.model);
-    current = { key, conversation: open(key, messages.findLast((m) => m.from === "you")?.text ?? ""), id, thinking: saved.thinking ?? "" };
+    current = { key, conversation: open(key, messages.findLast((m) => m.from === "you")?.text ?? ""), id, thinking: saved.thinking ?? "", told: toldMain(workspace) };
   }
   for (const m of messages) if (saved.live?.includes(m.id)) m.error = `${APP.name} was restarted`;
 
@@ -119,7 +122,8 @@ function openChat(workspace: string, saved: Saved) {
       if (running) throw new Refused("Still answering the last message");
       const kept = picked; clear(); picked = kept;
     }
-    current = { key, conversation: current?.conversation ?? open(key, text), id, thinking };
+    if (current && session && !running && current.told !== toldMain(workspace)) { current.conversation.close(); current = undefined; } // it goes on in the same session, by the profiles as they are now
+    current = { key, conversation: current?.conversation ?? open(key, text), id, thinking, told: current?.told ?? toldMain(workspace) };
     const busy = live();
     for (const m of messages) if (m.from === "ai" && !m.fresh && !busy.includes(m.id) && !atWork(m)) m.old = true;
     const tapped = messages.find((m) => m.id === about && m.from === "ai");
@@ -181,7 +185,7 @@ function openChat(workspace: string, saved: Saved) {
       const { model, thinking } = choice();
       if (!model) return;
       const { key, id } = split(model);
-      current = { key, conversation: open(key, passing[0].text), id, thinking };
+      current = { key, conversation: open(key, passing[0].text), id, thinking, told: toldMain(workspace) };
     }
     answer(`A note from ${APP.name}, not from the person.\n\n${passing.map((e) => e.text).join("\n\n")}\n\nNow write the answer on this task's card${from < 0 ? "" : `. They asked: "${messages[from].text}"`}. They have not seen any of the report.
 First use show for what is worth looking at: files for what was made and is there to be watched, seen or read, rows for findings, parts or steps, bars for amounts, a diagram for how something works or hangs together, and buttons if there is a likely next step. Then write only the text of the card: 1 to 3 lines that start with "- ", each a very short point of at most 5 words, the answer itself first. Such as "- 882 MB, mostly node_modules". Everything else is in what you show, or left out, such as that nothing was changed. Never mention what is shown or that it can be tapped.${others.length ? `\nOther tasks for the same message have cards of their own, so leave their part out: ${others.join(", ")}. Only if none is still at work and they asked for something that needs all of them together, add that here.` : ""}
@@ -208,8 +212,8 @@ function isOn(t: Task) { return t.state === "running" || t.state === "waiting"; 
 /** As it was in that round: a later one has a card of its own. */
 function card(task: Task | undefined, round = 0) {
   if (!task) return;
-  const { id, state, rounds } = task, { title = task.title, startedAt, endedAt, error, model, thinking, progress } = rounds[round];
-  return { id, title, state: round === rounds.length - 1 ? state : error ? "failed" as const : "done" as const, startedAt, endedAt, model, thinking, progress };
+  const { id, state, rounds, profile } = task, { title = task.title, startedAt, endedAt, error, model, thinking, progress } = rounds[round];
+  return { id, title, state: round === rounds.length - 1 ? state : error ? "failed" as const : "done" as const, startedAt, endedAt, profile, model, thinking, progress };
 }
 
 function note(t: Task) {

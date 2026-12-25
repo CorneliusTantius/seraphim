@@ -65,18 +65,19 @@ const by = (tool: string) => asked.filter((a) => a.tools.includes(tool)), rest =
 const crew = (score: string, build: (use: Tool["run"]) => Promise<unknown> = async () => {}) => { act = async ({ give_score, save_skill, change_skill }) => { await give_score?.({ score, why: `Because ${score}` }); if (save_skill ?? change_skill) await build(save_skill ?? change_skill); }; };
 
 test("a finished task becomes a skill, and its card says what was really saved", async () => {
+  crew("5");
   await tasks.startTask({ title: "Game", goal: "make a game", folder: play }, play); await over(1);
   await until(() => by("remember").length === 1); await rest();
-  assert.equal(asked.length, 1); // it used no skill, so nobody else looks at it
+  assert.equal(asked.length, 2); // the judge and the librarian: it used no skill, so there is nothing to build
   crew("5", (save) => save({ name: "make-game", description: "A game", guide: "Steps" }));
   await tasks.makeSkill({ task: "1", note: "for games" }, play);
   assert.match((await over(2)).rounds[1].report, /^Saved the skill make-game, for .*play/);
-  assert.match(asked[1].prompt, /for games[^]*How I did it/); assert.deepEqual(asked[1].tools, ["save_skill", "read_skill"]);
+  assert.match(asked[2].prompt, /for games[^]*How I did it/); assert.deepEqual(asked[2].tools, ["save_skill", "read_skill"]);
   crew("5");
   await tasks.makeSkill({ task: "1" }, play);
   const { state, rounds } = await over(3); await rest();
   assert.equal(state, "failed"); assert.match(rounds[2].error!, /No skill was saved/);
-  assert.equal(asked.length, 3); // making one is not looked at again
+  assert.equal(asked.length, 4); // making one is not looked at again
 });
 
 const game = () => readSkills().find((s) => s.name === "make-game")!;
@@ -87,7 +88,7 @@ test("a task that used a skill is judged, and the builder is only called when it
   assert.match(opened.at(-1)!.instructions, /make-game: A game \(.*SKILL\.md\)/);
   await until(() => game().scores.length === 1); await rest();
   assert.deepEqual(game().scores, [{ task: 2, version: first, score: 5, why: "Because 5" }]);
-  assert.doesNotMatch(by("give_score")[0].prompt, /Steps/); // it does not know the guide
+  assert.doesNotMatch(by("give_score").at(-1)!.prompt, /Steps/); // it does not know the guide
   assert.equal(by("change_skill").length, built);
 
   command = "true"; // the follow-up does not open it again

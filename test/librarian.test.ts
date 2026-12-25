@@ -15,6 +15,7 @@ const tasks = await import("../src/tasks/index.ts"), { readTasks } = tasks, { fi
 
 const startTask = (values: Record<string, string>) => tasks.startTask(values, project), continueTask = (values: Record<string, string>) => tasks.continueTask(values, project);
 const reviews: { setup: Setup; prompt: string }[] = [];
+let judged = false; // until then the judge is content, and left out here
 let act = async (_: Record<string, Tool["run"]>) => {}, closed = 0;
 providers.one = {
   look: async () => [{ id: "key", provider: "One", way: "API key", connected: true, models: [{ id: "m", name: "M", thinking: [] }] }],
@@ -26,11 +27,13 @@ providers.one = {
         setup.onStep("$ npm test"); setup.onStep(`start${"x".repeat(5000)}needs the database`);
         return onText(`Did ${prompt}`, true);
       }
+      const give = setup.tools.find((t) => t.name === "give_score");
+      if (give && !judged) return void await give.run({ score: "5", why: "Fine" });
       reviews.push({ setup, prompt });
       await act(Object.fromEntries(setup.tools.map((t) => [t.name, t.run])));
       onText("Done.", true);
     },
-    close() { if (setup.tools !== "coding") closed++; },
+    close() { if (setup.tools !== "coding" && setup.tools.some((t) => t.name === "remember")) closed++; },
   }),
 } satisfies Provider;
 await saveSettings({ model: "one/m", thinking: "" });
@@ -58,6 +61,7 @@ test("a follow-up is reviewed too, with what came before and only its own comman
 });
 
 test("a failed task is not reviewed, and a librarian that fails leaves the task as it was", async () => {
+  judged = true;
   await startTask({ title: "a", goal: "fail" });
   await until(() => readTasks().at(-1)!.state === "failed");
   act = async () => { throw new Error("no network"); };
@@ -105,4 +109,22 @@ test("a later word of the judge counts, and what the person deletes leaves nothi
   assert.deepEqual([readMemories()[0].helped, readMemories()[0].wrong], [2, null]);
   deleteMemory({ id }); markMemories(9, []);
   assert.equal(readMemories().length, 0);
+});
+
+test("a task adds two at most, and once there are too many they are tidied, not again until more came", async () => {
+  const errors: string[] = [], no = (e: Error) => { errors.push(e.message); }, about = (i: number) => `Subject${i} ${`${"abcdefghijklmnopqrstuvwx"[i].repeat(4)} `.repeat(62)}`;
+  const own = () => readMemories().filter((m) => m.workspace), ran = () => reviews.filter((r) => (r.setup.tools as Tool[]).some((t) => t.name === "merge")).length;
+  let n = 0;
+  act = async ({ remember, merge, forget }) => {
+    if (remember) for (let i = 0; i < 3; i++) await remember({ text: about(n++), different: "yes" }).catch((e) => { n--; no(e); });
+    if (!merge) return;
+    const [a, b, c] = own().reverse();
+    await Promise.resolve().then(() => merge({ text: "new" })).catch(no); await merge({ memories: `${a.id} and ${b.id}`, text: `${a.text} ${b.text}` }); await forget({ memory: `${c.id}` });
+  };
+  const go = async () => { const c = closed; await startTask({ title: "x", goal: "x", folder: project }); await until(() => closed === c + 1); await new Promise((r) => setTimeout(r, 20)); };
+  for (let i = 0; i < 6; i++) await go();
+  assert.equal(own().length, 12); assert.equal(ran(), 0); assert.match(errors[0], /2 new ones are enough/);
+  await go(); await until(() => ran() === 1 && own().length === 12);
+  await go(); await go(); assert.equal(ran(), 1);
+  assert.match(errors.join(), /which ones it takes the place of/);
 });

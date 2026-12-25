@@ -10,7 +10,10 @@ export type Steps = { goal: string; steps: Step[]; earlier: number };
 export type Round = {
   /** What a follow-up is called; the first round goes by the title of the task. */
   title?: string;
-  goal: string; model: string; thinking: string; version: string;
+  goal: string;
+  /** What the person wrote last before it, and how hard the main agent said it is. For the judge. */
+  wrote?: string; level?: string;
+  model: string; thinking: string; version: string;
   startedAt: number; endedAt?: number;
   /** The last thing its agent wrote; once it is done, the report. */
   report: string; error?: string;
@@ -20,7 +23,7 @@ export type Round = {
   reads?: boolean;
   /** The skills it opened. */
   skills?: Opened[];
-  /** How well it went, says the judge. Only if it had a skill or a memory to go by. */
+  /** How well it went, says the judge. */
   verdict?: { score: number; why: string };
 };
 /** One task is one session: a follow-up is another round with the same agent, which remembers the ones before. Kept for good. */
@@ -28,6 +31,8 @@ export type Task = {
   id: number; title: string;
   /** The one whose chat it was started from. */
   workspace: string;
+  /** The name of the one its agent works by. */
+  profile?: string;
   /** One that waits starts by itself, once there is room and nobody is in its way. */
   state: "waiting" | "running" | "done" | "failed" | "stopped";
   rounds: Round[];

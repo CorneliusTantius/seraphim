@@ -45,8 +45,8 @@
 .loading i{height:48px;border-radius:var(--round);background:var(--raised);animation:pulse .7s infinite alternate}
 @media(max-width:600px){
   .settings{grid-template-columns:minmax(0,1fr);grid-template-rows:max-content 1fr;min-height:68dvh}
-  .settings nav{display:flex;gap:0}
-  .settings nav .button{flex:auto;justify-content:center;padding-inline:2px;font-size:var(--small)}
+  .settings nav{grid-template-columns:repeat(3,1fr)}
+  .settings nav .button{justify-content:center;padding-inline:2px;font-size:var(--small)}
 }
 .group{display:grid;gap:var(--s2)}
 .group h4{font-size:var(--small);font-weight:500;color:var(--dim)}
@@ -61,3 +61,9 @@
 .group details:not([open]) small.dim{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .check{display:flex;align-items:center;gap:var(--s2);min-height:var(--control);color:var(--fg);cursor:pointer}
 .check input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.edit{display:grid;gap:var(--s3)}
+.edit textarea{width:100%;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--round);background:var(--bg);color:var(--fg);font-size:var(--text);min-height:9lh;max-height:50dvh;resize:vertical;field-sizing:content;line-height:1.5}
+.agents .guide{display:grid;gap:var(--s3);max-height:none;padding-right:var(--s3);padding-bottom:var(--s3)}
+.last{display:grid;gap:var(--s2);padding:var(--s3);border-radius:var(--round);background:var(--raised)}
+.last ins{color:var(--good);text-decoration:none}
+.last del{color:var(--dim)}

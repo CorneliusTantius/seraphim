@@ -6,6 +6,7 @@ import { Refused } from "../core/errors.ts";
 import { readJson, saveJson } from "../core/json.ts";
 import { DATA_DIR } from "../core/paths.ts";
 import { SECRET } from "../core/secret.ts";
+import { swapOnce } from "../core/text.ts";
 import type { Opened, Score, Skill } from "./types.ts";
 
 // The standard form: a folder per skill with a SKILL.md, and whatever files it needs beside it. So one from somebody else only has to be put here.
@@ -51,8 +52,8 @@ export const skillsOpened = (workspace: string, command: string): Opened[] => sk
 
 /** One for each task: a follow-up may change what it is worth. */
 export const addScore = (file: string, score: Score) => saveJson(scoresOf(file), [...readJson<Score[]>(scoresOf(file), []).filter((s) => s.task !== score.task), score]);
-/** Of the skill as it is now, or of all the versions before. */
-export function average({ scores, version }: Skill, now: boolean) {
+/** Of a skill or a profile as it is now, or of all the versions before. */
+export function average({ scores, version }: Pick<Skill, "scores" | "version">, now: boolean) {
   const some = scores.filter((s) => (s.version === version) === now);
   return some.length ? some.reduce((sum, s) => sum + s.score, 0) / some.length : undefined;
 }
@@ -75,9 +76,7 @@ export async function saveSkill({ name = "", description, guide, where, replaces
 export async function changeSkill({ name, passage, better }: Record<string, string | undefined>, skills: Skill[]) {
   const file = skills.find((s) => s.name === name?.trim())?.file;
   if (!file) throw new Refused(`You can only change these: ${skills.map((s) => s.name).join(", ")}`);
-  const parts = readFileSync(file, "utf8").split(passage || "\0");
-  if (parts.length !== 2) throw new Refused("The passage has to be in the guide exactly once, letter by letter. Copy a bit more or less of it.");
-  write(file, parts.join(better ?? ""));
+  write(file, swapOnce(readFileSync(file, "utf8"), passage ?? "", better ?? ""));
   return `Changed the skill ${name}`;
 }
 

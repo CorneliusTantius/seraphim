@@ -9,7 +9,7 @@ process.env.HOME = home; // never touches the real data
 process.on("exit", () => rmSync(home, { recursive: true, force: true })); // last of all: pi may still save something of its own
 mkdirSync(join(work, "shop"), { recursive: true }); mkdirSync(play);
 const { addWorkspace } = await import("../src/workspaces/index.ts");
-const { deleteMemory, forget, memoryFor, readMemories, remember, searchMemory } = await import("../src/memory/index.ts");
+const { deleteMemory, forget, markMemories, memoryFor, readMemories, remember, searchMemory } = await import("../src/memory/index.ts");
 addWorkspace({ path: work }); addWorkspace({ path: play });
 const wordOf = (text: string) => text.split(" ").at(-1)!, inFile = (text: string) => readFileSync(join(home, ".seraphim/memory.db")).includes(text);
 const texts = () => readMemories().map((m) => m.text);
@@ -32,7 +32,7 @@ test("a workspace never sees the memory of another, and all see the shared one",
 });
 
 test("only clear facts in known places are saved, and once", async () => {
-  await assert.rejects(remember({ text: "x".repeat(501), where: "shared" }, "", true), /at most/);
+  await assert.rejects(remember({ text: "x".repeat(801), where: "shared" }, "", true), /at most/);
   await assert.rejects(remember({ text: "They like short answers", where: "shared" }, "", true), /looks like:\n- \[3\] shared: They/);
   await assert.rejects(remember({ text: "The shop now deploys from dev", where: "shared" }, work, true), /\[1\] .*work: The shop/); // or it would leak out of its workspace
   await assert.rejects(remember({ text: "new", where: "shared", replaces: "99" }, "", true), /no memory 99/);
@@ -102,4 +102,14 @@ test("a new one still comes along when five better ones were given before", asyn
   const memory = memoryFor(play); memory.start("release");
   await remember({ text: "Before a release somebody has to ring the bell at the office door downstairs", different: "yes" }, play);
   assert.match(memory.addTo("release release"), /ring the bell/);
+});
+
+test("one text can take the place of several, which keeps what they did for others", async () => {
+  const save = async (text: string) => Number(/memory (\d+)/.exec(await remember({ text, different: "yes" }, work))![1]), before = readMemories().length;
+  const [a, b, bell] = [await save("The worker logs carry an outcome field"), await save("Count the worker logs by phone number, not by line"), await save("Ring the bell on Fridays")];
+  markMemories(90, [{ id: a, helped: true, why: "x" }]); markMemories(91, [{ id: b, helped: true, why: "x" }]); markMemories(92, [{ id: b, helped: false, why: "x" }]);
+  await assert.rejects(remember({ text: "Worker logs: read the outcome field and count by phone number", replaces: `${a}, ${bell}` }, work), new RegExp(`memory ${bell} is about something else`));
+  await remember({ text: "Worker logs: read the outcome field and count by phone number", replaces: `${a}, ${b}` }, work);
+  assert.equal(readMemories().length, before + 2); assert.deepEqual([readMemories()[0].helped, readMemories()[0].wrong], [2, null]);
+  await assert.rejects(remember({ text: "The worker logs", replaces: `${a}` }, work), /no memory/);
 });

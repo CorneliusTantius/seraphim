@@ -130,7 +130,7 @@ test("failures and stops are told apart, only a few run at once, and a stop is t
   const [task] = await Promise.all(ids.map(ended));
   assert.equal(told.length, 4); // and not again once they have wound down
   assert.deepEqual([task.state, task.rounds[0].error, task.folder], ["stopped", undefined, undefined]);
-  assert.match(describeTasks(project), new RegExp(`Task ${ids[0]} "wait": stopped`));
+  assert.match(describeTasks(project), new RegExp(`Task ${ids[0]} "wait" \\(Coder\\): stopped`));
   assert.throws(() => stopTask({ id: "x" }), /Unknown task/);
 });
 

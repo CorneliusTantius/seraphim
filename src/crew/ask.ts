@@ -4,7 +4,9 @@ import type { Memory } from "../memory/types.ts";
 import { memoryFor } from "../memory/index.ts";
 import { split } from "../providers/index.ts";
 import type { Tool } from "../providers/types.ts";
-import type { Choice } from "../settings/types.ts";
+import type { Profile } from "../profiles/types.ts";
+import { crewModel } from "../settings/index.ts";
+import type { Choice, Helper } from "../settings/types.ts";
 import type { Round } from "../tasks/types.ts";
 
 // The crew works in the background, each with one job. They start afresh each time, have nothing but their own few tools, and never talk to the person.
@@ -20,8 +22,9 @@ export async function ask({ rules, prompt, about, workspace, tools, picked: { mo
   return said;
 }
 
-/** A finished task, with what its agent ran for the last request and the memories it was given. `workspace` is empty for work outside of any. */
-export type Work = { id: number; title: string; folder?: string; rounds: Round[]; steps: string[]; memories: Memory[]; workspace: string };
+/** A finished task, with what its agent ran for the last request and the memories it was given. `workspace` is empty for work outside of any. `chat` is the workspace it was started from, `profile` what its agent worked by, and `main` that of the main agent that handed it over. */
+export type Work = { id: number; title: string; folder?: string; rounds: Round[]; steps: string[]; memories: Memory[]; workspace: string; chat: string; profile: Used; main: Used };
+export type Used = Pick<Profile, "name" | "version">;
 
 /** All of it, not only the report, for one of the crew to go through. */
 export function record({ title, folder, rounds, steps }: Work) {
@@ -39,5 +42,5 @@ ${report}
 ----------`;
 }
 
-/** What the request was about, and the model that did it, so that nothing it saw goes to another provider. */
-export const aboutWork = ({ title, rounds, workspace }: Work) => { const { goal, report, model, thinking } = rounds.at(-1)!; return { about: `${title} ${goal} ${report}`, workspace, picked: { model, thinking } }; };
+/** What the request was about, and the model for the one that looks at it. */
+export const aboutWork = ({ title, rounds, workspace }: Work, helper: Helper) => { const { goal, report, model, thinking } = rounds.at(-1)!; return { about: `${title} ${goal} ${report}`, workspace, picked: crewModel(helper, workspace, { model, thinking }) }; };
