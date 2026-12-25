@@ -58,6 +58,7 @@ Open http://127.0.0.1:20100 and add an account: a Claude plan, an API key, or [a
 
 ## More
 
+- [Website](https://corneliustantius.github.io/seraphim/)
 - [Everything in detail](docs/guide.md)
 - [How the code is put together](AGENTS.md)
 - [MIT license](LICENSE)

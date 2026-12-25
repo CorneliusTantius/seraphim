@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seraphim, an AI agent that gets better with every task</title>
+<meta name="description" content="Seraphim runs on your own computer. You chat with one agent, it hands the work to others, and after every task it scores itself, remembers and improves. Free, MIT license.">
+<meta name="theme-color" content="#0d0d0e">
+<meta property="og:title" content="Seraphim">
+<meta property="og:description" content="An AI agent on your own computer that gets better with every task.">
+<meta property="og:image" content="https://corneliustantius.github.io/seraphim/pictures/banner.png">
+<meta property="og:url" content="https://corneliustantius.github.io/seraphim/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://corneliustantius.github.io/seraphim/">
+<link rel="icon" href="pictures/logo.svg">
+<link rel="preload" href="pixel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<svg class="none" aria-hidden="true"><defs>
+<path id="a" d="M9 0h1v1h-1zM5 1h2v1h-2zM9 1h2v1h-2zM5 2h2v1h-2zM9 2h2v1h-2zM6 3h2v1h-2zM9 3h2v1h-2zM2 4h2v1h-2zM6 4h3v1h-3zM10 4h2v1h-2zM2 5h3v1h-3zM7 5h2v1h-2zM10 5h2v1h-2zM3 6h3v1h-3zM8 6h1v1h-1zM10 6h3v1h-3zM5 7h2v1h-2zM8 7h1v1h-1zM10 7h3v1h-3zM1 8h3v1h-3zM6 8h2v1h-2zM9 8h1v1h-1zM11 8h2v1h-2zM2 9h4v1h-4zM7 9h1v1h-1zM11 9h3v1h-3zM4 10h3v1h-3zM8 10h1v1h-1zM11 10h3v1h-3zM6 11h2v1h-2zM9 11h1v1h-1z"/>
+<path id="b" d="M22 0h1v1h-1zM21 1h2v1h-2zM25 1h2v1h-2zM21 2h2v1h-2zM25 2h2v1h-2zM21 3h2v1h-2zM24 3h2v1h-2zM20 4h2v1h-2zM23 4h3v1h-3zM28 4h2v1h-2zM20 5h2v1h-2zM23 5h2v1h-2zM27 5h3v1h-3zM19 6h3v1h-3zM23 6h1v1h-1zM26 6h3v1h-3zM19 7h3v1h-3zM23 7h1v1h-1zM25 7h2v1h-2zM19 8h2v1h-2zM22 8h1v1h-1zM24 8h2v1h-2zM28 8h3v1h-3zM18 9h3v1h-3zM24 9h1v1h-1zM26 9h4v1h-4zM18 10h3v1h-3zM23 10h1v1h-1zM25 10h3v1h-3zM22 11h1v1h-1zM24 11h2v1h-2z"/>
+<path id="c" d="M0 12h5v1h-5zM1 13h8v1h-8zM4 14h4v1h-4zM0 15h4v1h-4zM7 15h1v1h-1zM0 16h7v1h-7z"/>
+<path id="d" d="M27 12h5v1h-5zM23 13h8v1h-8zM24 14h4v1h-4zM24 15h1v1h-1zM28 15h4v1h-4zM25 16h7v1h-7z"/>
+<path id="e" d="M2 18h7v1h-7zM2 19h2v1h-2zM9 19h1v1h-1zM5 20h3v1h-3zM10 20h1v1h-1zM8 21h4v1h-4zM7 22h4v1h-4zM6 23h3v1h-3zM11 23h1v1h-1zM4 24h4v1h-4zM9 24h2v1h-2zM12 24h1v1h-1zM4 25h2v1h-2zM8 25h2v1h-2zM11 25h1v1h-1zM7 26h2v1h-2zM11 26h1v1h-1zM13 26h1v1h-1zM6 27h2v1h-2zM10 27h2v1h-2zM13 27h1v1h-1zM6 28h2v1h-2zM9 28h2v1h-2zM12 28h2v1h-2zM9 29h2v1h-2zM12 29h2v1h-2zM9 30h1v1h-1zM12 30h1v1h-1zM12 31h1v1h-1z"/>
+<path id="f" d="M23 18h7v1h-7zM22 19h1v1h-1zM28 19h2v1h-2zM21 20h1v1h-1zM24 20h3v1h-3zM20 21h4v1h-4zM21 22h4v1h-4zM20 23h1v1h-1zM23 23h3v1h-3zM19 24h1v1h-1zM21 24h2v1h-2zM24 24h4v1h-4zM20 25h1v1h-1zM22 25h2v1h-2zM26 25h2v1h-2zM18 26h1v1h-1zM20 26h1v1h-1zM23 26h2v1h-2zM18 27h1v1h-1zM20 27h2v1h-2zM24 27h2v1h-2zM18 28h2v1h-2zM21 28h2v1h-2zM24 28h2v1h-2zM18 29h2v1h-2zM21 29h2v1h-2zM19 30h1v1h-1zM22 30h1v1h-1zM19 31h1v1h-1z"/>
+<path id="eye" d="M12 12h8v1h-8zM11 13h3v1h-3zM18 13h3v1h-3zM10 14h3v1h-3zM19 14h3v1h-3zM9 15h3v1h-3zM20 15h3v1h-3zM9 16h3v1h-3zM20 16h3v1h-3zM10 17h3v1h-3zM19 17h3v1h-3zM11 18h3v1h-3zM18 18h3v1h-3zM12 19h8v1h-8z"/><path id="pupil" d="M14 15h4v1h-4zM14 16h4v1h-4z"/>
+</defs></svg>
+
+<header class="wrap">
+  <a class="mark" href="#top" aria-label="Seraphim"><svg viewBox="0 0 45 7" aria-hidden="true"><path d="M1 0h4v1h-4zM6 0h5v1h-5zM12 0h4v1h-4zM19 0h3v1h-3zM24 0h4v1h-4zM30 0h1v1h-1zM34 0h1v1h-1zM36 0h3v1h-3zM40 0h1v1h-1zM44 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM12 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM24 1h1v1h-1zM28 1h1v1h-1zM30 1h1v1h-1zM34 1h1v1h-1zM37 1h1v1h-1zM40 1h2v1h-2zM43 1h2v1h-2zM0 2h1v1h-1zM6 2h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM28 2h1v1h-1zM30 2h1v1h-1zM34 2h1v1h-1zM37 2h1v1h-1zM40 2h1v1h-1zM42 2h1v1h-1zM44 2h1v1h-1zM1 3h3v1h-3zM6 3h4v1h-4zM12 3h4v1h-4zM18 3h5v1h-5zM24 3h4v1h-4zM30 3h5v1h-5zM37 3h1v1h-1zM40 3h1v1h-1zM42 3h1v1h-1zM44 3h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM30 4h1v1h-1zM34 4h1v1h-1zM37 4h1v1h-1zM40 4h1v1h-1zM44 4h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM24 5h1v1h-1zM30 5h1v1h-1zM34 5h1v1h-1zM37 5h1v1h-1zM40 5h1v1h-1zM44 5h1v1h-1zM0 6h4v1h-4zM6 6h5v1h-5zM12 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM30 6h1v1h-1zM34 6h1v1h-1zM36 6h3v1h-3zM40 6h1v1h-1zM44 6h1v1h-1z"/></svg></a>
+  <nav aria-label="Seraphim"><a href="https://github.com/CorneliusTantius/seraphim/blob/main/docs/guide.md">Guide</a><a href="https://github.com/CorneliusTantius/seraphim">GitHub</a></nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <svg class="sky" viewBox="0 0 1280 640" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+    <defs><radialGradient id="g"><stop offset="0" stop-color="#e6e6ea" stop-opacity=".26"/><stop offset=".55" stop-color="#cfcfd1" stop-opacity=".07"/><stop offset="1" stop-color="#cfcfd1" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f5" stop-opacity=".18"/><stop offset=".8" stop-color="#f4f4f5" stop-opacity="0"/></linearGradient></defs>
+    <polygon class="ray" style="animation-delay:-0.0s" points="820,-10 866,-10 707,650 560,650" fill="url(#ray)"/><polygon class="ray" style="animation-delay:-2.3s" points="905,-10 975,-10 994,650 770,650" fill="url(#ray)"/><polygon class="ray" style="animation-delay:-4.6s" points="1010,-10 1044,-10 1109,650 1000,650" fill="url(#ray)"/><polygon class="ray" style="animation-delay:-6.9s" points="1075,-10 1135,-10 1322,650 1130,650" fill="url(#ray)"/><ellipse class="halo" cx="940" cy="312" rx="350" ry="310" fill="url(#g)"/><rect class="dust" style="animation-delay:-5.0s" x="1176" y="561" width="3" height="3" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-5.6s" x="894" y="424" width="4" height="4" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-8.8s" x="1187" y="425" width="5" height="5" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-1.0s" x="1010" y="402" width="6" height="6" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-1.0s" x="742" y="532" width="3" height="3" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-10.6s" x="861" y="337" width="4" height="4" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-9.1s" x="764" y="360" width="5" height="5" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-0.4s" x="947" y="345" width="6" height="6" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-8.6s" x="1034" y="555" width="3" height="3" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-6.5s" x="900" y="595" width="4" height="4" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-2.6s" x="1001" y="585" width="5" height="5" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-0.1s" x="787" y="564" width="6" height="6" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-7.2s" x="1116" y="612" width="3" height="3" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-11.0s" x="785" y="460" width="4" height="4" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-3.5s" x="935" y="592" width="5" height="5" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-3.2s" x="771" y="618" width="6" height="6" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-8.4s" x="1110" y="385" width="3" height="3" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-9.3s" x="1095" y="364" width="4" height="4" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-10.5s" x="700" y="439" width="5" height="5" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-2.3s" x="753" y="570" width="6" height="6" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-4.1s" x="1106" y="544" width="3" height="3" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-0.8s" x="903" y="468" width="4" height="4" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-3.7s" x="1018" y="500" width="5" height="5" fill="#cfcfd1"/><rect class="dust" style="animation-delay:-0.2s" x="1119" y="390" width="6" height="6" fill="#cfcfd1"/>
+  </svg>
+  <div class="wrap">
+    <svg class="seraph alive" viewBox="0 0 32 32" aria-hidden="true"><use class="wing a" href="#a"/><use class="wing b" href="#b"/><use class="wing c" href="#c"/><use class="wing d" href="#d"/><use class="wing e" href="#e"/><use class="wing f" href="#f"/><use href="#eye"/><use class="pupil" href="#pupil"/></svg>
+    <div>
+      <h1>An AI agent <span>that gets better</span> <span>with every task</span></h1>
+      <p class="lead">Seraphim runs on your own computer. You chat with one agent, it hands the work to others, and after every task it scores itself, remembers and improves.</p>
+      <p class="go"><a class="button primary" href="#start">Get Seraphim</a><a class="button" href="https://github.com/CorneliusTantius/seraphim">See the code</a></p>
+      <p class="fact">Free, MIT license. Linux, macOS and Windows.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap chat">
+  <div>
+    <h2>Send tasks like messages</h2>
+    <p>Ask for several things at once. Each one gets a card and an agent of its own, and they run side by side. You get short answers, not logs.</p>
+  </div>
+  <div class="app" role="img" aria-label="A chat in Seraphim. Someone asks why the menu page is slow and for a post about christmas cookies. Two tasks do that. Then they ask to fix the photos: a third task is at work, and the answer shows the page goes from 12.4 to 1.1 megabytes.">
+    <div class="bar"><b>Seraphim</b><span>bakery</span></div>
+    <div class="talk">
+      <p class="you" data-at="300">the menu page feels slow on phones, find out why. and write a short post about our christmas cookies</p>
+      <div class="card" data-at="1300" data-done="4200"><p class="top"><i class="light"></i><b>Find what slows the menu page</b><small>Done · 1 min</small></p><p class="steps"><i></i><i></i><i></i><i></i></p><ul><li>Every photo is 4 MB</li><li>Nothing shows before they load</li><li>Smaller ones fix it, no redesign</li></ul></div>
+      <div class="card" data-at="1600" data-done="5000"><p class="top"><i class="light"></i><b>Write the christmas cookie post</b><small>Done · 41 s</small></p><p class="steps"><i></i><i></i><i></i></p><ul><li>90 words, in the shop's own voice</li><li>Saved as posts/cookies.md</li></ul></div>
+      <p class="you" data-at="6200">nice. fix the photos then. how much faster will it be?</p>
+      <div class="card working" data-at="7100"><p class="top"><i class="light"></i><b>Make the menu photos small</b><small>Working · 1 min</small></p><p class="steps"><i class="on"></i><i class="on"></i><i class="now"></i><i></i><i></i></p></div>
+      <div class="say" data-at="7700"><p>About ten times. This is what a phone has to load:</p><dl><div><dt>Now</dt><dd>12.4 MB</dd><i></i></div><div><dt>After</dt><dd>1.1 MB</dd><i style="--w:9%"></i></div></dl></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap after">
+  <h2>After every task it looks back</h2>
+  <ol>
+    <li><div><h3>A judge scores it</h3><p>From 1 to 5, by what you asked for and what was really done.</p></div>
+      <div class="shown"><p class="score" role="img" aria-label="4 of 5"><i></i><i></i><i></i><i></i><i></i></p><p>The photos are small now, but nobody opened the page on a phone to look.</p></div></li>
+    <li><div><h3>A librarian remembers</h3><p>What is worth knowing stays. What turned out wrong gets corrected.</p></div>
+      <div class="shown"><p>The menu photos are in <code>assets/menu</code>. The page takes them at 800 pixels wide.</p></div></li>
+    <li><div><h3>A builder improves the guide</h3><p>The next task of that kind starts with the better one.</p></div>
+      <div class="shown diff"><p><del>Make the photos smaller and save them.</del></p><p><ins>Make the photos smaller, save them, then open the page on a small screen and look.</ins></p></div></li>
+  </ol>
+</section>
+
+<section class="wrap wings">
+  <h2>Six wings, six parts</h2>
+  <div>
+    <svg class="seraph" viewBox="0 0 32 32" aria-hidden="true"><use class="wing a" href="#a"/><use class="wing b" href="#b"/><use class="wing c" href="#c"/><use class="wing d" href="#d"/><use class="wing e" href="#e"/><use class="wing f" href="#f"/><use href="#eye"/><use class="pupil" href="#pupil"/></svg>
+    <ul>
+      <li><svg viewBox="0 0 32 32" aria-hidden="true"><use class="wing a" href="#a"/><use class="wing b" href="#b"/><use class="wing c" href="#c"/><use class="wing d" href="#d"/><use class="wing e" href="#e"/><use class="wing f" href="#f"/><use href="#eye"/><use class="pupil" href="#pupil"/></svg><h3>Agents</h3><p>A Coder, a Maker, an Investigator and a Writer, or one of your own.</p></li>
+      <li><svg viewBox="0 0 32 32" aria-hidden="true"><use class="wing a" href="#a"/><use class="wing b" href="#b"/><use class="wing c" href="#c"/><use class="wing d" href="#d"/><use class="wing e" href="#e"/><use class="wing f" href="#f"/><use href="#eye"/><use class="pupil" href="#pupil"/></svg><h3>Memory</h3><p>Each project has its own chat and memory. Read or delete it any time.</p></li>
+      <li><svg viewBox="0 0 32 32" aria-hidden="true"><use class="wing a" href="#a"/><use class="wing b" href="#b"/><use class="wing c" href="#c"/><use class="wing d" href="#d"/><use class="wing e" href="#e"/><use class="wing f" href="#f"/><use href="#eye"/><use class="pupil" href="#pupil"/></svg><h3>Walls</h3><p>A task works in its project. The rest of your home folder is closed to it.</p></li>
+      <li><svg viewBox="0 0 32 32" aria-hidden="true"><use class="wing a" href="#a"/><use class="wing b" href="#b"/><use class="wing c" href="#c"/><use class="wing d" href="#d"/><use class="wing e" href="#e"/><use class="wing f" href="#f"/><use href="#eye"/><use class="pupil" href="#pupil"/></svg><h3>Models</h3><p>A Claude plan, an API key, or any API in the OpenAI format.</p></li>
+      <li><svg viewBox="0 0 32 32" aria-hidden="true"><use class="wing a" href="#a"/><use class="wing b" href="#b"/><use class="wing c" href="#c"/><use class="wing d" href="#d"/><use class="wing e" href="#e"/><use class="wing f" href="#f"/><use href="#eye"/><use class="pupil" href="#pupil"/></svg><h3>Connections</h3><p>Linear, Notion, Slack and more, through MCP.</p></li>
+      <li><svg viewBox="0 0 32 32" aria-hidden="true"><use class="wing a" href="#a"/><use class="wing b" href="#b"/><use class="wing c" href="#c"/><use class="wing d" href="#d"/><use class="wing e" href="#e"/><use class="wing f" href="#f"/><use href="#eye"/><use class="pupil" href="#pupil"/></svg><h3>Phone</h3><p>Open it from anywhere, over Tailscale or Cloudflare.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap start" id="start">
+  <div>
+    <h2>Set it up in four lines</h2>
+    <p>You need git and Node 22.18 or newer. Then open <code>http://127.0.0.1:20100</code> and add an account.</p>
+    <dl><div><dt>Linux</dt><dd>also needs <code>bubblewrap</code></dd></div><div><dt>macOS</dt><dd>needs nothing else</dd></div><div><dt>Windows</dt><dd>runs in WSL, then as on Linux</dd></div></dl>
+  </div>
+  <div class="code"><pre><code>git clone https://github.com/CorneliusTantius/seraphim.git
+cd seraphim
+npm install
+npm start</code></pre><button class="button" type="button">Copy the commands</button></div>
+</section>
+</main>
+
+<footer class="wrap"><span>Seraphim</span><nav aria-label="More"><a href="https://github.com/CorneliusTantius/seraphim/blob/main/docs/guide.md">Guide</a><a href="https://github.com/CorneliusTantius/seraphim/blob/main/AGENTS.md">How the code is put together</a><a href="https://github.com/CorneliusTantius/seraphim/blob/main/LICENSE">MIT license</a></nav></footer>
+
+<script src="site.js"></script>
+</body>
+</html>

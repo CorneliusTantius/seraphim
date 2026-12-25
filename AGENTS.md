@@ -37,6 +37,8 @@ Page, in `src/web/`, in the same way. All it takes from the server are types and
 - `modules/`: `index.ts` is the list, with the tabs and pieces of `connections/`, `memory/` and `skills/`
 - `ui/`: shared parts that know nothing of the app. `styles/tokens.css` holds every colour, size and timing; buttons and fields build on it
 
+The website is `docs/index.html` with `site.css` and `site.js`, by hand and without a build. GitHub Pages publishes `docs/` from `main`. `pixel.woff2` is its own typeface for headings, where one pixel is a tenth of the font size, so those are in tens.
+
 One request goes like this: `core/api.ts` → `chat/index.ts` → `conversation.ts` → the main agent calls `start_task` → `tasks/index.ts` → `agent.ts` opens a session → its report goes back to the main agent, and `judge/` looks at the work.
 
 ## To add
@@ -66,7 +68,7 @@ One request goes like this: `core/api.ts` → `chat/index.ts` → `conversation.
 
 `npm pack` builds the page and turns `src/server/` into JavaScript, both in `dist/`, because Node does not run TypeScript from an installed package. `PACKAGED` in `core/paths.ts` is true only there. It leaves out the login of a Claude plan, which Anthropic does not allow in an app others install, and work on the app's own source, which is not there.
 
-To release: start the Release workflow by hand on `main` (`.github/workflows/release.yml`) and pick how to raise the version. It runs the checks, saves the version on `main`, makes the tag, and puts the package on the Releases page and, with the token in the secret `NPM_TOKEN`, on npm.
+To release: start the Release workflow by hand on `main` (`.github/workflows/release.yml`) and pick how to raise the version. It runs the checks, saves the version on `main`, makes the tag, and puts the package on the Releases page. Publishing to npm is commented out there.
 
 ## Check
 

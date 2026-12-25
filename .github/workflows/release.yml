@@ -44,7 +44,8 @@ jobs:
           gh release create "$tag" seraphim-ai.tgz --target "$(git rev-parse HEAD)" --generate-notes --notes "Install or update: \`npm install -g https://github.com/$GITHUB_REPOSITORY/releases/latest/download/seraphim-ai.tgz\`"
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: And on npm, once there is a token for it
-        run: if [ -n "$NODE_AUTH_TOKEN" ]; then npm publish; fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Off for now: only the Releases page gets it.
+      # - name: And on npm, once there is a token for it
+      #   run: if [ -n "$NODE_AUTH_TOKEN" ]; then npm publish; fi
+      #   env:
+      #     NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
