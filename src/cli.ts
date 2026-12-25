@@ -1,4 +1,5 @@
-// `npm start`: runs the server and shows a tiny menu.
+#!/usr/bin/env node
+// `npm start`, or `seraphim-ai` when installed as a package: runs the server and shows a tiny menu.
 // With the systemd user service installed (S toggles it), systemd runs the server: it starts at boot and comes back after a crash.
 // Without it, the server is a detached background process tracked by the pid file.
 // H (or Ctrl+C) leaves the server running; Q stops it; R restarts it; T toggles `tailscale serve` on the app port.
@@ -7,12 +8,11 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, write
 import { homedir } from "node:os";
 import { emitKeypressEvents } from "node:readline";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { APP } from "./core/app.ts";
-import { DATA_DIR } from "./core/paths.ts";
+import { DATA_DIR, PACKAGED, SOURCE, START } from "./core/paths.ts";
 import { wallProblem } from "./access/providers/wall.ts";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+const serverFile = PACKAGED ? "dist/server.js" : "src/server.ts";
 const { id, name, port } = APP;
 const pidFile = join(DATA_DIR, `${id}.pid`);
 const logFile = join(DATA_DIR, `${id}.log`);
@@ -37,9 +37,9 @@ Description=${name} server
 After=network-online.target
 
 [Service]
-WorkingDirectory=${root.replace(/\/$/, "")}
+WorkingDirectory=${SOURCE.replace(/\/$/, "")}
 Environment="PATH=${process.env.PATH}"
-ExecStart="${process.execPath}" src/server.ts
+ExecStart="${process.execPath}" ${serverFile}
 Restart=on-failure
 RestartSec=5
 StandardOutput=append:${logFile}
@@ -75,7 +75,7 @@ async function start() {
   if (installed()) { const e = fail(sc("start", UNIT)); if (e) throw new Error(e); if (!(await waitReady())) throw new Error(`service did not come up. Last log lines:\n${tail()}`); return; }
   if (await ready()) throw new Error(`Something already answers on ${local}, and this menu did not start it. Stop that first.`);
   const log = openSync(logFile, "a");
-  const child = spawn(process.execPath, ["src/server.ts"], { cwd: root, detached: true, stdio: ["ignore", log, log] });
+  const child = spawn(process.execPath, [serverFile], { cwd: SOURCE, detached: true, stdio: ["ignore", log, log] });
   closeSync(log);
   let died = false;
   child.on("exit", () => (died = true));
@@ -147,7 +147,7 @@ let working = false;
 process.stdin.on("keypress", async (_s, k) => {
   if (working && !(k.ctrl && k.name === "c")) return; // or two restarts would run through each other
   working = true;
-  if (k.ctrl && k.name === "c" || k.name === "h") { console.log("\nHidden: the server keeps running. Run `npm start` to reopen this menu."); process.exit(0); }
+  if (k.ctrl && k.name === "c" || k.name === "h") { console.log(`\nHidden: the server keeps running. Run ${START} to reopen this menu.`); process.exit(0); }
   if (k.name === "q") { if (tsServe()) tsToggle(); await stop(); console.log("\nServer stopped."); process.exit(0); }
   if (k.name === "t") show(tsToggle());
   if (k.name === "s" && hasSystemd) { show("Working..."); show(await svcToggle().catch((e) => String(e.message ?? e))); }

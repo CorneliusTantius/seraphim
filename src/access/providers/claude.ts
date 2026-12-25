@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { type AccountInfo, createSdkMcpServer, type EffortLevel, type Options, type Query, query, type SDKControlGetUsageResponse, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { APP } from "../../core/app.ts";
-import { DATA_DIR } from "../../core/paths.ts";
+import { DATA_DIR, PACKAGED } from "../../core/paths.ts";
 import { claudeEnv } from "./homes.ts";
 import type { Limit, Provider, Setup, Tool } from "./types.ts";
 import { taskEnv, walledShell } from "./wall.ts";
@@ -55,7 +55,7 @@ export const claude: Provider = {
       const models = !key && !plan ? [] : (await asking.supportedModels()).filter((m) => m.value !== "default") // the same model as one of the others
         .map((m) => ({ id: m.value, name: m.displayName, thinking: m.supportedEffortLevels ?? [] }));
       return [
-        { id: "plan", provider: "Anthropic", way: "Claude plan", connected: plan, models: plan ? models : [] },
+        ...(PACKAGED ? [] : [{ id: "plan", provider: "Anthropic", way: "Claude plan", connected: plan, models: plan ? models : [] }]), // see homes.ts
         { id: "console", provider: "Anthropic", way: "Anthropic Console (pay per use)", connected: key, models: key ? models : [] },
       ];
     } finally { asking.close(); }

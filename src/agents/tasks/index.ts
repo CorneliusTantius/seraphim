@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, rmdirSync } from "node:fs";
+import { mkdirSync, readFileSync, rmdirSync } from "node:fs";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { split } from "../../access/providers/index.ts";
 import type { OnText } from "../../access/providers/types.ts";
@@ -7,7 +8,7 @@ import { allowedFolder, areaOf, folderToWorkIn, isWorkspace, within } from "../.
 import { APP } from "../../core/app.ts";
 import { Refused } from "../../core/errors.ts";
 import { readJson, saveJson } from "../../core/json.ts";
-import { SOURCE } from "../../core/paths.ts";
+import { PACKAGED, SOURCE } from "../../core/paths.ts";
 import { middle } from "../../core/text.ts";
 import { readSettings } from "../../settings/index.ts";
 import type { Choice } from "../../settings/types.ts";
@@ -131,7 +132,7 @@ async function run(task: Task, agent: Agent, round: Round, stop: AbortSignal, ma
     round.report = starts ? part : round.report + part;
   };
   try {
-    round.version = await promisify(execFile)("git", ["-C", SOURCE, "describe", "--always", "--dirty"]).then((r) => r.stdout.trim(), () => "");
+    round.version = PACKAGED ? JSON.parse(readFileSync(join(SOURCE, "package.json"), "utf8")).version : await promisify(execFile)("git", ["-C", SOURCE, "describe", "--always", "--dirty"]).then((r) => r.stdout.trim(), () => "");
     const text = round.reads ? `${round.goal}\n\nThis request is only for looking: change no files.` : round.goal;
     if (!stop.aborted) await agent.conversation.send(memory.addTo(text), split(round.model).id, round.thinking, onText, stop);
     if (skill !== undefined && !stop.aborted) round.report = await buildSkill({ draft: round.report, note: skill }, { model: round.model, thinking: round.thinking }, workspace, stop);

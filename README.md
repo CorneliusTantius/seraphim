@@ -4,18 +4,22 @@ A chat page over two agent SDKs, each with its own untouched loop: the Claude Ag
 
 ## Start
 
-Needs Node 22.18 or newer, which runs TypeScript as it is, and something to keep tasks inside their workspace. `npm start` checks that this works, and says what to do if not.
+```sh
+npm install -g https://github.com/CorneliusTantius/seraphim/releases/latest/download/seraphim-ai.tgz
+seraphim-ai
+```
+
+Needs Node 22.18 or newer, and something to keep tasks inside their workspace. It checks that this works when it starts, and says what to do if not.
 
 - Linux: `bwrap`, from the package `bubblewrap`.
 - macOS: its own sandbox, nothing to install. Tasks cannot read the keychain, so to let them push, sign in with `gh auth login --insecure-storage`.
 - Windows: run it inside WSL, as on Linux, and open the page in your Windows browser. Keep projects inside WSL too: tasks do not see the Windows drives, except for a workspace there.
 
-```sh
-npm install
-npm start
-```
+It starts the server in the background on http://127.0.0.1:20100 and shows a menu: `T` Tailscale on/off, `S` install or remove the systemd service, `R` restart, `H` hide (the server keeps running), `Q` stop.
 
-`npm start` builds the page, starts the server in the background on http://127.0.0.1:20100 and shows a menu: `T` Tailscale on/off, `S` install or remove the systemd service, `R` restart, `H` hide (the server keeps running), `Q` stop.
+To update: the same install line again, then `R` in the menu.
+
+From the source instead: get this repo, then `npm install` and `npm start`, which also builds the page. Both use the same port and the same `~/.seraphim`, so run one of them.
 
 For development: `npm run dev` rebuilds on changes (reload the page yourself), `npm test`, `npm run typecheck`.
 
@@ -23,7 +27,7 @@ For development: `npm run dev` rebuilds on changes (reload the page yourself), `
 
 Settings > Accounts > Add account: pick a provider, then an account or an API key. Every connected provider is listed there; open one to see its models. A Claude plan also shows how much of its limits is used and when they reset. Logins and keys stay on this computer.
 
-- A Claude plan or Anthropic Console account runs on the Claude Agent SDK.
+- An Anthropic Console account runs on the Claude Agent SDK. So does a Claude plan, but only from the source: Anthropic does not let an app that others install offer that login.
 - Everything else runs on pi: only its providers and its loop are used, never its add-ons.
 - Custom API: any API in the OpenAI format, by name, address and key. Its models are listed when you add it; add it again under the same name to list them anew.
 
@@ -47,7 +51,7 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 - Every task has a card under the request it is for. It says how the task goes, and once that is done the main agent writes the answer on it. The card shows at most three short points; tap it for the rest. Conclude it there once you are finished with it: it shrinks to one line, and can be reopened. Once all the cards of a message are concluded, the message itself moves into their popups.
 - You can send the next request meanwhile. The order never changes: a later answer does not push an earlier one down. If something is at work or new further up or down, a line above the message box says so, and takes you there.
 - If the main agent cannot write the answer, for example because the plan's limit is reached, the card shows the report itself.
-- A task on a project works right in its folder, and leaves its changes uncommitted unless you ask for a commit. The main agent picks the folder in its workspace. Anything not listed is refused. The source of Seraphim itself is always open, from the workspace it lies in, or from any if it lies in none. A folder that holds `~/.seraphim`, such as your whole home folder, cannot be listed.
+- A task on a project works right in its folder, and leaves its changes uncommitted unless you ask for a commit. The main agent picks the folder in its workspace. Anything not listed is refused. The source of Seraphim itself, if that is what runs, is always open, from the workspace it lies in, or from any if it lies in none. A folder that holds `~/.seraphim`, such as your whole home folder, cannot be listed.
 - It starts out knowing the `AGENTS.md` of that folder, or else its `CLAUDE.md`, and is told to read that of any other repo it changes.
 - Tasks that only look can share a folder. One that changes files has it to itself. Different repos can go on at once. A new project gets a new folder in a workspace, so several can be built side by side.
 - One task is one session. A follow-up on what a task did goes to the same agent, which remembers it, and gets a card under that request. Anything else is a new task. That also works after a restart of the server.
@@ -128,7 +132,7 @@ Everything is in `~/.seraphim`, and there are no environment variables to set. T
 - `profiles.json`: what is different about the agents of each workspace, with their scores
 - `skills/`: a folder for each workspace and one for the shared ones, with the skills in them
 - `walls/`: made by itself, what keeps tasks in their workspace
-- `claude/`, `pi/`: each provider's own login, settings and sessions, apart from any Claude Code or pi you use yourself
+- `claude/` (`claude-console/` when installed that way), `pi/`: each provider's own login, settings and sessions, apart from any Claude Code or pi you use yourself
 - `seraphim.log`, `seraphim.pid`: the server
 
 ## Code

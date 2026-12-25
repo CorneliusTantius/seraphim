@@ -4,13 +4,14 @@ import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { APP } from "../../core/app.ts";
 import { Refused } from "../../core/errors.ts";
 import { readJson, saveJson } from "../../core/json.ts";
-import { DATA_DIR, SOURCE } from "../../core/paths.ts";
+import { DATA_DIR, PACKAGED, SOURCE } from "../../core/paths.ts";
 import type { Workspace } from "./types.ts";
 
 const FILE = "workspaces.json";
 const paths = () => readJson<string[]>(FILE, []);
 const isRepo = (path: string) => existsSync(join(path, ".git"));
-const own = realpathSync.native(SOURCE); // native: on a Mac it also gives the name as it is on disk, which the wall goes by
+/** The app's own source code. An installed copy has none to work on. */
+const own = PACKAGED ? [] : [realpathSync.native(SOURCE)]; // native: on a Mac it also gives the name as it is on disk, which the wall goes by
 
 /** True when `path` is `folder` or somewhere in it. */
 export const within = (path: string, folder: string) => path === folder || path.startsWith(folder.endsWith(sep) ? folder : folder + sep);
@@ -39,19 +40,19 @@ export function removeWorkspace({ path }: Record<string, unknown>) {
 export const isWorkspace = (path: string) => paths().includes(path);
 
 /** Also true for a folder around it. */
-export const isOwnSource = (path: string) => within(path, own) || within(own, path);
+export const isOwnSource = (path: string) => own.some((o) => within(path, o) || within(o, path));
 
 /** For the main agent of a workspace, which has to pick where a task works. The app itself is on it unless it lies in another one. */
 export const describeWorkspaces = (workspace: string) => [
   ...readWorkspaces().filter((w) => !w.missing && w.path === workspace).map((w) => [`${w.path}${w.isRepo ? " (a repo)" : ""}`, ...w.repos.map((name) => `  ${join(w.path, name)} (a repo)`)].join("\n")),
   ...(workspace ? [] : ["The person has no workspaces yet. They can add one in Settings > Workspaces."]),
-  ...([workspace, own].includes(areaOf(own)) ? [`${own} (${APP.name}'s own source code)`] : []),
+  ...own.filter((o) => [workspace, o].includes(areaOf(o))).map((o) => `${o} (${APP.name}'s own source code)`),
 ].join("\n");
 
 /** The real path of a folder a task may work in, or a refusal the agent can act on. */
 export function allowedFolder(path: string) {
   const real = realFolder(path);
-  if (![...paths(), own].some((w) => within(real, w))) throw new Refused(`${real} is not in a workspace. The person can add it in Settings > Workspaces.`);
+  if (![...paths(), ...own].some((w) => within(real, w))) throw new Refused(`${real} is not in a workspace. The person can add it in Settings > Workspaces.`);
   return real;
 }
 
@@ -60,7 +61,7 @@ export function allowedFile(path: string, from = "/") {
   const full = resolve(from || "/", path.trim().replace(/^~(?=\/|$)/, homedir()));
   let real: string;
   try { real = realpathSync.native(full); if (!statSync(real).isFile()) throw 0; } catch { throw new Refused(`There is no file ${full}`); }
-  if (![...paths(), own, join(realpathSync.native(DATA_DIR), "work")].some((w) => within(real, w))) throw new Refused(`${full} is not in a workspace`);
+  if (![...paths(), ...own, join(realpathSync.native(DATA_DIR), "work")].some((w) => within(real, w))) throw new Refused(`${full} is not in a workspace`);
   return real;
 }
 
@@ -71,7 +72,7 @@ export function folderToWorkIn(path: string) {
 }
 
 /** All that a task in `folder` may reach: the workspace around it, the innermost if one lies in another. */
-export const areaOf = (folder: string) => paths().filter((w) => within(folder, w)).sort((a, b) => b.length - a.length)[0] ?? (within(folder, own) ? own : folder);
+export const areaOf = (folder: string) => paths().filter((w) => within(folder, w)).sort((a, b) => b.length - a.length)[0] ?? own.find((o) => within(folder, o)) ?? folder;
 
 function fullPath(path: unknown) {
   const full = typeof path === "string" ? path.trim().replace(/^~(?=\/|$)/, homedir()) : "";

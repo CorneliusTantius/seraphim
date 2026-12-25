@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, realpathSync, renameSync, symlinkSy
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join, relative } from "node:path";
 import { APP } from "../../core/app.ts";
-import { DATA_DIR } from "../../core/paths.ts";
+import { DATA_DIR, PACKAGED, START } from "../../core/paths.ts";
 import { within } from "../workspaces/index.ts";
 
 // A task sees its workspace and the system's programs. The rest of the home folder, with its other logins, keys and projects, is hidden from it.
@@ -52,7 +52,7 @@ export function wallProblem() {
   if (process.platform === "win32") return `On Windows it runs inside WSL, the Linux that comes with Windows:
   1. In PowerShell:  wsl --install
   2. Open Ubuntu from the Start menu. Install Node 22.18 or newer, and:  sudo apt install bubblewrap libatomic1
-  3. Get ${APP.name} again in there, not under /mnt/c, then:  npm install && npm start
+  3. Get ${APP.name} again in there${PACKAGED ? ":  npm install -g https://github.com/CorneliusTantius/seraphim/releases/latest/download/seraphim-ai.tgz" : ", not under /mnt/c, then:  npm install"} && ${START}
   4. Open http://localhost:${APP.port} in your Windows browser`;
   const [env, ...rest] = walled(realpathSync(tmpdir()), [], ["true"]), { status, stderr, error } = spawnSync(env, rest, { encoding: "utf8" });
   if (status === 0) return "";

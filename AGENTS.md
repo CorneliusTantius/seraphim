@@ -57,6 +57,12 @@ One request goes like this: `api` → `chat/index.ts` → `conversation.ts` → 
 - No code for old data or old versions: change it and delete the old way.
 - A `shortcut:` comment marks a known limit, and says when to do it properly.
 
+## The package
+
+`npm pack` builds the page and turns `src/` into JavaScript in `dist/`, because Node does not run TypeScript from an installed package. `PACKAGED` in `core/paths.ts` is true only there. It leaves out the login of a Claude plan, which Anthropic does not allow in an app others install, and work on the app's own source, which is not there.
+
+To release: `npm version minor` (or `patch`), then `git push --follow-tags`. `.github/workflows/release.yml` checks it and puts it on the Releases page. It is not on npm yet: with a token in the secret `NPM_TOKEN` the same workflow also publishes it there.
+
 ## Check
 
 `npm run typecheck && npm test`, a few seconds together. Tests use a made-up provider and a home folder of their own: set `process.env.HOME` before importing anything from `src/`. To test a restart, import a file again with `?name` behind it; only that file starts anew, so what is saved is kept in the `index.ts` of its folder.
