@@ -43,9 +43,9 @@
 .log :is(summary code,details pre){font:var(--small)/1.5 ui-monospace,monospace}
 .log details pre{max-height:40dvh;margin:0 0 var(--s2);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--round);background:var(--bg);overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--raised) transparent}
 .by{margin:0;color:var(--dim);font-size:var(--small)}
-.far{margin-top:calc(-1*var(--s3));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:var(--s2);padding:0 var(--s4) var(--s4) 32px;font-size:var(--small);line-height:1.4}
+.far{margin-top:calc(-1*var(--s3));display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--s1) var(--s2);padding:0 var(--s4) var(--s4) 32px;font-size:var(--small);line-height:1.4}
 .far small{color:var(--dim);font-size:var(--small)}
-.steps{grid-column:1/-1;display:flex;gap:6px;padding-bottom:2px}
+.steps{flex:0 0 100%;display:flex;gap:6px;padding-bottom:6px}
 .steps i{width:8px;height:8px;border-radius:50%;background:var(--line-lit);transition:background var(--slow) var(--ease)}
 .steps .on{background:var(--good)}
 .steps .now{background:var(--busy);animation:pulse .7s infinite alternate}
