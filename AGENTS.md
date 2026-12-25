@@ -61,7 +61,7 @@ One request goes like this: `api` → `chat/index.ts` → `conversation.ts` → 
 
 `npm pack` builds the page and turns `src/` into JavaScript in `dist/`, because Node does not run TypeScript from an installed package. `PACKAGED` in `core/paths.ts` is true only there. It leaves out the login of a Claude plan, which Anthropic does not allow in an app others install, and work on the app's own source, which is not there.
 
-To release: `npm version minor` (or `patch`), then `git push --follow-tags`. `.github/workflows/release.yml` checks it and puts it on the Releases page. It is not on npm yet: with a token in the secret `NPM_TOKEN` the same workflow also publishes it there.
+To release: raise the version with `npm version minor --no-git-tag-version` (or `patch`), commit and push it, and start the Release workflow by hand on `main` (`.github/workflows/release.yml`). It runs the checks, makes the tag and puts the package on the Releases page. It is not on npm yet: with a token in the secret `NPM_TOKEN` the same workflow also publishes it there.
 
 ## Check
 
