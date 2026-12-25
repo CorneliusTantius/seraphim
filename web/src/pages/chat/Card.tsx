@@ -9,9 +9,10 @@ const lasted = ({ startedAt, endedAt, state }: TaskCard) => { if (state === "wai
 
 type Props = { at: number; task: TaskCard; by: string; concluded?: boolean; onOpen: () => void; onStop: () => void; children?: ComponentChildren };
 
-/** One task: what it is, how it goes, and then how its answer starts. A tap opens the rest. One the person has `concluded` is a single line. Without an answer there is nothing to open, and while it is at work it says how far that is and which model does it. */
+/** One task: what it is, how it goes, and then how its answer starts. A tap opens the rest. One the person has `concluded` is a single line. While it is at work it says how far that is and which model does it, and a tap shows what its agent is doing. */
 export function Card({ at, task, by, concluded, onOpen, onStop, children }: Props) {
-  const line = <><i class={`light ${task.state}`} /><b>{task.title}</b><small>{concluded ? "Concluded" : <>{words[task.state]}{lasted(task)}</>}</small></>;
+  const see = !children && isOn(task);
+  const line = <><i class={`light ${task.state}`} />{see ? <button type="button" class="see" aria-haspopup="dialog" onClick={onOpen}><b>{task.title}</b></button> : <b>{task.title}</b>}<small>{concluded ? "Concluded" : <>{words[task.state]}{lasted(task)}</>}</small></>;
   return (
     <section class={concluded ? "message ai card concluded" : "message ai card"} data-at={at} aria-label={task.title}>
       {children ? <button type="button" class="face" aria-haspopup="dialog" onClick={onOpen}><span class="top">{line}<Icon name="open" /></span>{!concluded && <span class="peek">{children}</span>}</button>

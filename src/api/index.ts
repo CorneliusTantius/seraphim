@@ -7,7 +7,7 @@ import { deleteMemory, readMemories } from "../memory/index.ts";
 import { readSettings, saveSettings } from "../settings/index.ts";
 import { deleteSkill, readSkills } from "../skills/index.ts";
 import { answerSignIn, begin, cancelSignIn, readSignIn, signOut, startSignIn } from "../signin/index.ts";
-import { startWaiting } from "../tasks/index.ts";
+import { readSteps, startWaiting } from "../tasks/index.ts";
 import { addWorkspace, readWorkspaces, removeWorkspace } from "../workspaces/index.ts";
 
 type Reply = { status: number; body: unknown };
@@ -47,15 +47,18 @@ async function route(call: string, req: IncomingMessage): Promise<unknown> {
   if (call === "POST /api/memories/delete") return deleteMemory(await json(req));
   if (call === "GET /api/skills") return readSkills();
   if (call === "POST /api/skills/delete") return deleteSkill(await json(req));
-  if (call === "GET /api/chat") return readChat(Object.fromEntries(new URL(req.url ?? "/", "http://x").searchParams));
+  if (call === "GET /api/chat") return readChat(query(req));
   if (call === "POST /api/chat") return sendMessage(await json(req, 200_000));
   if (call === "POST /api/chat/model") return pickChatModel(await json(req));
   if (call === "POST /api/chat/stop") return stopAnswer(await json(req));
   if (call === "POST /api/chat/seen") return sawAnswers(await json(req));
   if (call === "POST /api/chat/conclude") return concludeCard(await json(req));
   if (call === "POST /api/chat/new") return newChat(await json(req));
+  if (call === "GET /api/tasks/steps") return readSteps(query(req));
   if (call === "POST /api/tasks/stop") return stopTaskOf(await json(req));
 }
+
+const query = (req: IncomingMessage) => Object.fromEntries(new URL(req.url ?? "/", "http://x").searchParams);
 
 /** Another website open in the same browser must not be able to change anything. Browsers always say where a POST comes from; scripts send nothing. */
 function fromThisSite(req: IncomingMessage) {

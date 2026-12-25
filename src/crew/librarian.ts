@@ -39,7 +39,7 @@ const toolsFor = (workspace: string, sharedToo: boolean, did: string[], mayForge
       if (!mayForget(Number(values.memory))) throw new Error("The judge did not say that one is wrong, so it stays.");
       return noted(forget)(values);
     } }] : []),
-    { name: "search_memory", description: "Finds memories by word, the shared ones too.", fields: { words: { about: "Words that may be in it. Leave out for the newest ones", optional: true } }, run: (values) => searchMemory(values, workspace) },
+    searchMemory(workspace),
   ];
 };
 

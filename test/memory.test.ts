@@ -23,11 +23,11 @@ test("a workspace never sees the memory of another, and all see the shared one",
   assert.match(inWork, /short answers[^]*shop deploys from main/); assert.doesNotMatch(inWork, /game/);
   assert.match(inPlay, /game/); assert.doesNotMatch(inPlay, /shop/);
   assert.doesNotMatch(loose, /shop|game/);
-  assert.match(await searchMemory({ words: 'DEPLOYING" OR (' }, work), /shop/);
+  assert.match(await searchMemory(work).run({ words: 'DEPLOYING" OR (' }), /shop/);
   const redis = /memory (\d+)/.exec(await remember({ text: "Running the importer needs Redis" }, play))![1];
-  for (const words of ["running", "runs", "import"]) assert.match(await searchMemory({ words }, play), /Redis/);
+  for (const words of ["running", "runs", "import"]) assert.match(await searchMemory(play).run({ words }), /Redis/);
   await forget({ memory: redis }, play);
-  assert.doesNotMatch(await searchMemory({}, ""), /shop|game/);
+  assert.doesNotMatch(await searchMemory("").run({}), /shop|game/);
   assert.equal(statSync(join(home, ".seraphim/memory.db")).mode & 0o777, 0o600);
 });
 
@@ -46,7 +46,7 @@ test("whoever serves one workspace can neither read nor change the others, nor t
   for (const [place, why] of [[work, /no memory/], ["", /not yours/]] as const) {
     await assert.rejects(remember({ text: "The shop deploys from dev", replaces: id(place) }, play), why);
   }
-  assert.doesNotMatch(await searchMemory({ words: "deploys" }, play), /shop/);
+  assert.doesNotMatch(await searchMemory(play).run({ words: "deploys" }), /shop/);
   await assert.rejects(forget({ memory: id(work) }, play), /no memory/);
   await assert.rejects(remember({ text: "The shop deploys from dev", replaces: id(work) }, play, true), /no memory/); // not even when the person is the one who asks
   await assert.rejects(remember({ text: "They like short answers" }, play), /shared: They/);
@@ -90,6 +90,11 @@ test("with too many to fit, the shared and the fitting ones go first", async () 
   const start = memoryFor(work).start("deploy the shop");
   assert.match(start, /from main/); assert.ok(start.length < 8800);
   assert.match(start, /purple/); // how they like things is never left out
+  assert.match(start, /more that did not fit/);
+  const memory = memoryFor(work); memory.start("nothing"); const before = memory.given().length;
+  const left = readMemories().find((m) => m.workspace === work && !memory.given().some((g) => g.id === m.id))!;
+  assert.match(await memory.search.run({ words: left.text }), new RegExp(`\\[${left.id}\\]`)); // still found,
+  assert.ok(memory.given().length > before && memory.given().some((g) => g.id === left.id)); // and the judge hears of it
 });
 
 test("a new one still comes along when five better ones were given before", async () => {

@@ -53,11 +53,13 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 - A task that needs no project gets an empty folder in `~/.seraphim/work`.
 - At most five run at once; change it in Settings > General. The next ones wait on their own card and start by themselves, and so does one that needs a folder another is changing. Restarting the server stops them all; the main agent then asks whether to go on.
 - Its agent has one tool, a shell, for everything: reading, editing, testing, git. It may use it in its workspace without asking. That includes files such as `.npmrc`, `.husky` and `.git`, so the wall is all that limits it. The rest of your home folder is closed to it: other projects, keys, logins and shell settings. It also does not get the passwords your shell may have set.
+- When it writes code it is told to write as little as does the whole job: nothing nobody asked for, first what the project already has, and never less checking of input, security or accessibility. That comes from [Ponytail](https://github.com/DietrichGebert/ponytail).
+- The main agent and the tasks are told to write like a person: straight to the point, plain words, no sales talk or stock AI phrases. That comes from [Humanizer](https://github.com/blader/humanizer).
 - Outside its workspace it can also read the skills it may use, but not change them.
 - The one login it does get is that of the GitHub CLI (`gh`), so that it can push. It is told to push only when asked, but it can do whatever that login may do, in any of your repos.
 - That wall does not cover secrets inside the workspace, such as a `.env` file. The agent is only told not to print those. System files outside your home folder, the internet and servers on this computer stay open.
 - Where the wall does not work, a task's commands fail instead of running unprotected.
-- While a task runs, its agent says how many steps the request takes and which one it is at. The card shows them as dots.
+- While a task runs, its agent says how many steps the request takes and which one it is at. The card shows them as dots. Tap the card to follow what the agent writes and runs, with what came out. That is only to look at, and only until the answer is there.
 - The main agent says how hard a task is: easy, medium or hard. In Settings > General each of those can have a model; for one without, the main agent picks it, from the account of the default model only. Name a model in the chat, such as "use opus medium", and that is used instead. A follow-up stays on the model of its task.
 - A workspace follows those settings. Open it in Settings > General > Workspaces to give it a default, easy, medium or hard model of its own.
 - A model picked in the chat is for that chat only, until New chat. If a model fails, the card or answer says so and no other one steps in.
@@ -72,7 +74,7 @@ Seraphim keeps lasting facts in a small SQLite database. Read or delete them in 
 - After a task it can only write to the workspace of that task, and sees nothing of the others. It can correct a fact there, but takes one back only if a judge found it wrong. Shared memories come from what you say in a chat.
 - After a task that was given memories, a judge says which of them helped and which turned out wrong, and why. The librarian looks at the wrong ones of that workspace again, and corrects them or takes them back. Settings > Memory shows what the judge said, also for shared ones, which only change when you say so.
 - All of that uses the model of the task, so every finished task costs one or two more short runs. It refuses what looks like a password or a key.
-- They are part of an agent's instructions from the start. When there are too many (about 8000 letters), the shared ones go first, then those that share words with the request, then those that helped most, then the newest. Later messages bring along up to five more that fit.
+- They are part of an agent's instructions from the start. When there are too many (about 8000 letters), the shared ones go first, then those that share words with the request, then those that helped most, then the newest. Later messages bring along up to five more that fit. The main agent and the tasks can search for the rest.
 - What an agent corrects or forgets stays in the database, out of use. What you delete is gone.
 - Long conversations are compacted by the SDK itself. The instructions stay, and memories given later are given again.
 
@@ -122,11 +124,11 @@ Everything is in `~/.seraphim`, and there are no environment variables to set. T
 Backend, in `src/`:
 
 - `cli.ts`, `server.ts`: the menu, and the server for the page and the API (this computer only)
-- `core/`: name and port, data folder, saving files, errors
+- `core/`: name and port, data folder, saving files, errors; `writing.ts` has how agents write what people read
 - `providers/`: one file per SDK (`claude.ts`, `pi.ts`), listed in `index.ts`; `homes.ts` has their folders, `apis.ts` the custom APIs, `wall.ts` what a task can reach
 - `chat/`: one conversation for each workspace; `lead.ts` has what the main agent is told and can do
 - `files/`: sending the files the person opens
-- `tasks/`: running work in sessions of its own
+- `tasks/`: running work in sessions of its own; `code.ts` has how their agents go about code
 - `workspaces/`: the folders tasks may work in, and the repos in them
 - `memory/`: saving, finding and handing out what is remembered
 - `connections/`: the services tasks can use; `mcp.ts` is all that talks to them

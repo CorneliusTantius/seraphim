@@ -49,7 +49,7 @@ test("a task works right in the workspace, and never commits by itself", async (
   const task = await ended(await begin("change", project));
   assert.deepEqual([task.id, task.state, task.rounds[0].report, task.folder, opened.at(-1)!.folder], [5, "done", "All good.", project, project]);
   assert.match(git(project, "status", "--porcelain"), /new/);
-  assert.match(opened.at(-1)!.instructions, /real folder.*uncommitted/);
+  assert.match(opened.at(-1)!.instructions, /real folder.*uncommitted[^]*lazy senior developer/);
   assert.equal(JSON.parse(readFileSync(join(home, ".seraphim/tasks.json"), "utf8")).at(-1).state, "done");
 });
 
@@ -142,6 +142,22 @@ test("a task tells how far it is, only while it is at work", async () => {
   for (const bad of [{ step: "5", of: "4" }, { step: "0", of: "4" }, { step: "one", of: "4" }, { step: "1", of: "4000" }, {}] as Values[]) await assert.rejects(tell(bad), /whole numbers/);
   assert.equal(now()!.step, 2);
   stopTask({ id }); await ended(id); assert.equal(now(), undefined);
+});
+
+test("the person can follow what a task is doing, each output under its own command", async () => {
+  const open = providers.one.open; let go = () => {};
+  providers.one.open = (setup) => ({ close() {}, async send(_goal, _model, _thinking, onText) {
+    if (setup.tools !== "coding") return;
+    onText("First I ", true); onText("look.", false);
+    setup.onStep('$ progress {"step":"1"}', "p"); setup.onStep("$ ls", "a"); setup.onStep("$ pwd", "b"); setup.onStep("Shown", "p"); setup.onStep("$ here", "b");
+    onText("Then more.", true); await new Promise<void>((r) => { go = r; });
+    for (let i = 0; i < 100; i++) setup.onStep(`$ ${i}`, `${i}`);
+  } });
+  const id = await begin("follow"), read = (workspace = project) => tasks.readSteps({ id: `${id}`, workspace }); await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(read(), { goal: "follow", earlier: 0, steps: [{ said: "First I look." }, { ran: "ls", call: "a" }, { ran: "pwd", call: "b", out: "$ here" }, { said: "Then more." }] });
+  assert.throws(() => read("/other"), /Unknown task/);
+  go(); await ended(id); providers.one.open = open;
+  assert.deepEqual([read().steps.length, read().earlier], [100, 4]);
 });
 
 test("a workspace neither sees nor touches the tasks and folders of another", async () => {

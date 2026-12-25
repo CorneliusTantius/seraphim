@@ -2,6 +2,10 @@ import type { Opened } from "../skills/types.ts";
 
 /** How far its agent says it is: at which `step` `of` how many, and what that is. */
 export type Progress = { step: number; of: number; doing: string };
+/** What an agent did, in order: something it wrote, or a command it ran with what came `out`, which is missing while it runs. */
+export type Step = { said: string } | { ran: string; call?: string; out?: string };
+/** What the page shows of a task at work. `earlier` is how many steps were left out because there are many. */
+export type Steps = { goal: string; steps: Step[]; earlier: number };
 /** One request to a task's agent, and what came of it. `version` is the app's own commit that ran it, so that results from before and after a change to the app can be compared. */
 export type Round = {
   /** What a follow-up is called; the first round goes by the title of the task. */

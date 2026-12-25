@@ -3,6 +3,7 @@ import { mkdirSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { APP } from "../core/app.ts";
+import { WRITING } from "../core/writing.ts";
 import { connectionsFor } from "../connections/index.ts";
 import { Refused } from "../core/errors.ts";
 import { readJson, saveJson } from "../core/json.ts";
@@ -17,14 +18,15 @@ import type { Choice } from "../settings/types.ts";
 import { skillFolders, skillsFor, skillsOpened } from "../skills/index.ts";
 import { allowedFolder, areaOf, folderToWorkIn, isOwnSource, isWorkspace, within } from "../workspaces/index.ts";
 import type { Conversation, Tool } from "../providers/types.ts";
+import { CODE } from "./code.ts";
 import { pickModel } from "./model.ts";
-import type { Round, Task } from "./types.ts";
+import type { Round, Step, Steps, Task } from "./types.ts";
 
 const FILE = "tasks.json";
 const tasks = readJson<Task[]>(FILE, []);
 const cutOff = tasks.filter((t) => t.state === "running" || t.state === "waiting");
 for (const t of cutOff) { t.state = "stopped"; t.rounds.at(-1)!.error = `${APP.name} was restarted`; }
-type Agent = { key: string; conversation: Conversation; memory: ReturnType<typeof memoryFor>; place: string; own: boolean; workspace: string; steps: string[] };
+type Agent = { key: string; conversation: Conversation; memory: ReturnType<typeof memoryFor>; place: string; own: boolean; workspace: string; steps: string[]; log: Step[] };
 const agents = new Map<number, Agent>();
 const running = new Map<number, AbortController>();
 let line: { task: Task; start: () => void }[] = []; // those that wait, first come first served
@@ -57,14 +59,33 @@ const ownFolder = (id: number) => join(DATA_DIR, "work", `${id}`);
 
 /** The agent for a new task, or for one from before a restart: that one goes on in the session its SDK kept. */
 function agentFor(task: Task, key: string, place: string, goal: string): Agent {
-  const own = place === ownFolder(task.id), area = own ? place : areaOf(place), workspace = own ? task.workspace : area, memory = memoryFor(workspace), steps: string[] = [], connections = connectionsFor(workspace);
-  const conversation = providers[key].open({ folder: place, area, reads: skillFolders(workspace), also: [progressOf(task), ...connections.tools], tools: "coding", session: task.session, onSession: (id) => { task.session = id; save(); }, onStep: (step) => { steps.push(middle(step, 1500)); noteSkills(task.rounds.at(-1)!, step, workspace); }, onCompact: memory.compacted, instructions: `You do tasks on your own. Nobody can answer questions while you work, so decide sensibly and say what you assumed.
+  const own = place === ownFolder(task.id), area = own ? place : areaOf(place), workspace = own ? task.workspace : area, memory = memoryFor(workspace), steps: string[] = [], log: Step[] = [], connections = connectionsFor(workspace);
+  const conversation = providers[key].open({ folder: place, area, reads: skillFolders(workspace), also: [progressOf(task), memory.search, ...connections.tools], tools: "coding", session: task.session, onSession: (id) => { task.session = id; save(); }, onStep: (step, call) => { steps.push(middle(step, 1500)); noteStep(log, middle(step, 1500), call); noteSkills(task.rounds.at(-1)!, step, workspace); }, onCompact: memory.compacted, instructions: `You do tasks on your own. Nobody can answer questions while you work, so decide sensibly and say what you assumed.
 Work only in ${place} and change nothing outside it. You can look around in ${area}; the rest of the home folder is closed to you, so do not try to get there, and say so if the task needs it. ${own ? "It starts empty and is yours. Leave there what the person should keep." : "It is the person's real folder, not a copy, and may hold work of theirs that is not committed: never undo, overwrite or clean up what you did not make. Leave your changes uncommitted. Commit, push or switch branches only if the task asks for it. Read its AGENTS.md or CLAUDE.md first if it has one, and run the project's own checks before you finish."}${isOwnSource(place) ? ` This is the source of ${APP.name}, the app that is running you: never start, stop or restart it.` : ""}
 git and gh use the person's own GitHub login: change something there only if the task asks for it. Never print passwords, keys or tokens, not even to look for them. If you come across one, say only where it is.
-Do what was asked and nothing extra. The person sees how far you are as a row of dots: call progress when you begin, and again as each new step begins, always together with the first command of that step, so it costs no time. Nobody reads what you write along the way, so if you are reminded to give an update, just work on. Only your last message is read, by the agent that passes the answer on to the person: a short but complete report in plain words, written once everything is done. Open it with the answer itself. Give the full path of files the person will want to open. Then what you found or did, which files changed, how you checked it, and what is unfinished or uncertain.${connections.told}${skillsFor(workspace)}${memory.start(`${task.title} ${goal}`)}` });
-  const agent = { key, conversation, memory, place, own, workspace, steps };
+Do what was asked and nothing extra. The person sees how far you are as a row of dots: call progress when you begin, and again as each new step begins, always together with the first command of that step, so it costs no time. Nobody reads what you write along the way, so if you are reminded to give an update, just work on. Only your last message is read, by the agent that passes the answer on to the person: a short but complete report in plain words, written once everything is done. Open it with the answer itself. Give the full path of files the person will want to open. Then what you found or did, which files changed, how you checked it, and what is unfinished or uncertain.
+
+${CODE}
+
+That goes for your report too, and for any text you make, such as a message, a post, a page or a script to be spoken: ${WRITING}
+
+If memory is given below and says that there are more, look with search_memory for what this task is about before you work out yourself how something is done here, or say that you cannot know it.${connections.told}${skillsFor(workspace)}${memory.start(`${task.title} ${goal}`)}` });
+  const agent = { key, conversation, memory, place, own, workspace, steps, log };
   agents.set(task.id, agent);
   return agent;
+}
+
+/** Its own word on how far it is stays out: the dots say that. */
+function noteStep(log: Step[], step: string, call?: string) {
+  const ran = call && log.find((s) => "ran" in s && s.call === call);
+  if (ran && "ran" in ran) ran.out = step; // looked for first: what comes out may start with a $ as well
+  else if (step.startsWith("$ ") && !step.startsWith("$ progress {")) log.push({ ran: step.slice(2), call });
+}
+
+/** What the agent of a task did for the last request, for the person to follow. shortcut: only in memory, so gone after a restart; save it once somebody wants to look back. */
+export function readSteps({ id, workspace }: Record<string, unknown>): Steps {
+  const task = find(Number(id), workspace), log = agents.get(task.id)?.log ?? [], most = 100;
+  return { goal: task.rounds.at(-1)!.goal, steps: task.state === "waiting" ? [] : log.slice(-most), earlier: task.state === "waiting" ? 0 : Math.max(0, log.length - most) };
 }
 
 /** Lets the agent of a task say how far it is. */
@@ -127,7 +148,11 @@ function work(task: Task, agent: Agent, choice: Choice, goal: string, reads: boo
   task.rounds.push(round); task.state = "waiting"; task.folder = place;
   const run = () => (async () => {
     round.version = await promisify(execFile)("git", ["-C", SOURCE, "describe", "--always", "--dirty"]).then((r) => r.stdout.trim(), () => "");
-    if (!stop.signal.aborted) await agent.conversation.send(agent.memory.addTo(reads ? `${goal}\n\nThis request is only for looking: change no files.` : goal), split(round.model).id, round.thinking, (part, starts) => { round.report = starts ? part : round.report + part; }, stop.signal);
+    if (!stop.signal.aborted) await agent.conversation.send(agent.memory.addTo(reads ? `${goal}\n\nThis request is only for looking: change no files.` : goal), split(round.model).id, round.thinking, (part, starts) => {
+      const last = agent.log.at(-1);
+      if (!starts && last && "said" in last) last.said += part; else agent.log.push({ said: part });
+      round.report = starts ? part : round.report + part;
+    }, stop.signal);
     if (skill !== undefined && !stop.signal.aborted) round.report = await buildSkill({ draft: round.report, note: skill }, { model: round.model, thinking: round.thinking }, workspace, stop.signal);
   })()
     .then(() => { task.state = stop.signal.aborted ? "stopped" : "done"; }, (e: Error) => { task.state = stop.signal.aborted ? "stopped" : "failed"; if (!stop.signal.aborted) round.error = e.message; })
@@ -139,7 +164,7 @@ function work(task: Task, agent: Agent, choice: Choice, goal: string, reads: boo
   line.push({ task, start: () => {
     if (own) mkdirSync(place, { recursive: true });
     task.state = "running"; round.startedAt = Date.now();
-    running.set(task.id, stop); agent.steps.length = 0;
+    running.set(task.id, stop); agent.steps.length = agent.log.length = 0;
     save(); void run();
   } });
   told(task); startWaiting(); save();

@@ -144,5 +144,5 @@ test("a task's agent gets the tool only where there is a connection", async () =
   removeConnection({ name: "Notes" });
   await startTask({ title: "b", goal: "b" }, work);
   const [first, second] = opened.map((s) => [s.tools === "coding" && s.also.map((t) => t.name), /Connections\. With use_connection.*: Notes\./.test(s.instructions)]);
-  assert.deepEqual([first, second], [[["progress", "use_connection"], true], [["progress"], false]]);
+  assert.deepEqual([first, second], [[["progress", "search_memory", "use_connection"], true], [["progress", "search_memory"], false]]);
 });

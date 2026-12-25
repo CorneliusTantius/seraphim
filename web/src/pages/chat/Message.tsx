@@ -6,10 +6,11 @@ import { gist, opening, points } from "../../lib/markdown";
 import { useTyped } from "../../lib/useTyped";
 import { Card } from "./Card";
 import { Pieces } from "./Pieces";
+import { Steps } from "./Steps";
 
 type Props = { message: Shown; workspace: string; nameOf: (model: string) => string; finished?: string; live: boolean; onPick: (text: string) => void; onStop: (id: number) => void; onConclude: (concluded: boolean) => void };
 
-/** The answer about a task opens over the chat. Of a long one without a task only the start stays once the person has gone on. Both keep a long chat easy to look through. */
+/** The answer about a task opens over the chat, and until there is one, what its agent is doing. Of a long one without a task only the start stays once the person has gone on. Both keep a long chat easy to look through. */
 export function Message({ message, workspace, nameOf, finished, live, onPick, onStop, onConclude }: Props) {
   const text = useTyped(message.text, live), [open, setOpen] = useState(false);
   if (message.from === "you") return finished ? null : <Request look="message you" text={message.text} />;
@@ -24,7 +25,7 @@ export function Message({ message, workspace, nameOf, finished, live, onPick, on
       <Card at={id} task={task} by={by!} concluded={concluded} onOpen={() => setOpen(true)} onStop={() => onStop(task.id)}>
         {(said || live) && (text ? points(text).map((p) => <span key={p}>{p}</span>) : live ? dots : error ?? "Tap to see it")}
       </Card>
-      {open && <Modal title={task.title} action={conclude} onClose={() => setOpen(false)}>{finished && <Request look="asked" text={finished} />}{text ? !told && <Markdown text={text} /> : live && dots}{pieces}<p class="by">{by}</p></Modal>}
+      {open && <Modal title={task.title} action={(said || live) && conclude} onClose={() => setOpen(false)}>{!said && !live ? <Steps id={task.id} workspace={workspace} /> : <>{finished && <Request look="asked" text={finished} />}{text ? !told && <Markdown text={text} /> : live && dots}{pieces}</>}<p class="by">{by}</p></Modal>}
     </>
   );
   const long = old && !!start && (message.text.length > 300 ? start !== message.text.trim() : !!show.length), folded = long && !open;
@@ -38,7 +39,7 @@ export function Message({ message, workspace, nameOf, finished, live, onPick, on
 }
 
 /** What the person wrote. Of a long one, such as a pasted prompt, only the start shows until they open it. */
-function Request({ look, text }: { look: string; text: string }) {
+export function Request({ look, text }: { look: string; text: string }) {
   const [open, setOpen] = useState(false), start = opening(text);
   return (
     <div class={look}>

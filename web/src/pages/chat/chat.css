@@ -26,6 +26,22 @@
 .top small{flex:none;color:var(--dim);font-size:var(--small);font-variant-numeric:tabular-nums}
 .top .button{margin-right:calc(-1*var(--s2))}
 .top svg{flex:none;color:var(--dim)}
+/* The button is the title, and the whole card around it can be tapped. */
+.card:has(.see){position:relative;transition:background var(--fast)}
+.card:has(.see:is(:hover,:focus-visible)){background:var(--raised)}
+.see{flex:1;min-width:0;padding:0;border:0;background:none;text-align:left;cursor:pointer}
+.see::after{content:"";position:absolute;inset:0}
+.top .button{position:relative;z-index:1}
+.log{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2)}
+.log summary{display:flex;align-items:center;gap:var(--s2);min-height:var(--control);color:var(--dim);list-style:none;cursor:pointer;transition:color var(--fast)}
+.log summary::-webkit-details-marker{display:none}
+.log summary:is(:hover,:focus-visible),.log [open]>summary{color:var(--fg)}
+.log summary svg{flex:none;transition:rotate var(--fast) var(--ease)}
+.log summary .light{margin:0 5px}
+.log [open]>summary svg{rotate:90deg}
+.log summary code{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.log :is(summary code,details pre){font:var(--small)/1.5 ui-monospace,monospace}
+.log details pre{max-height:40dvh;margin:0 0 var(--s2);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--round);background:var(--bg);overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--raised) transparent}
 .by{margin:0;color:var(--dim);font-size:var(--small)}
 .far{margin-top:calc(-1*var(--s3));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:var(--s2);padding:0 var(--s4) var(--s4) 32px;font-size:var(--small);line-height:1.4}
 .far small{color:var(--dim);font-size:var(--small)}

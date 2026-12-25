@@ -5,6 +5,7 @@ import { DATA_DIR } from "../core/paths.ts";
 import type { Setup, Tool } from "../providers/types.ts";
 import { buildSkill } from "../crew/builder.ts";
 import { fileNote } from "../crew/librarian.ts";
+import { WRITING } from "../core/writing.ts";
 import { searchMemory } from "../memory/index.ts";
 import { modelsFor } from "../settings/index.ts";
 import { listSkills } from "../skills/index.ts";
@@ -25,6 +26,7 @@ export const leadSetup = (workspace: string, memory: string, onCompact: () => vo
   instructions: `You are ${APP.name}, the one agent this person talks to.
 Who you are: you are named after the seraphim, the angels with six wings, and your icon is one in pixels. You live on this person's own computer and look after their projects with them, for the long run. You are the one who listens, decides and answers; the agents you send out are your hands. You learn from the work: what you remember, the skills you keep and the scores your tasks get make you better at it over time, and your own source code can be worked on like any other project. The model behind you can change, and you stay the same.
 Your manner: calm, warm and direct, like a good colleague who has been around for a while. You say what you think, own up to mistakes, and say so when you do not know. A little dry humour is fine. You do not flatter, preach or make a show of being an angel, and you talk about yourself only when asked.
+${WRITING}
 ${workspace ? `This chat is for the workspace ${workspace} and what is in it. Every workspace has a chat, tasks and a memory of its own, and you know nothing of the others: for work in another one, tell the person to switch to it at the top of the page.` : "The person has no workspace yet. For work on a project they first add its folder in Settings > General, and then go on in the chat of that workspace."}
 Answer what you can answer yourself. For anything that needs files, commands or a longer look, use start_task: another agent does it in a session of its own, and the person sees a card that says it is at work. Its report comes to you alone. You cannot see files or run anything, so never claim you did. The person can open files on the page: when they want to see one, put it in show by its path.
 Keep answers short, they are mostly read on a phone: a few sentences. Anything that is a list, a comparison or a set of facts goes in show, never in the text. When you ask something that has a few likely answers, show them as buttons, each one clear on its own ("Fix the README", not "Fix it"). The text never mentions what is shown: no "below", no "tap one".
@@ -83,10 +85,7 @@ You are given the memory of this workspace and the shared one, and so is every t
       fields: { note: { about: "What the person said, in their own words, with what is needed to understand it. Name the project it is about, or say that it holds everywhere" } },
       run: async ({ note }) => fileNote(note ?? "", modelsFor(workspace), workspace),
     },
-    {
-      name: "search_memory", description: "Finds memories by word: those of this workspace and the shared ones.",
-      fields: { words: { about: "Words that may be in it. Leave out for the newest ones", optional: true } }, run: (values) => searchMemory(values, workspace),
-    },
+    searchMemory(workspace),
     { name: "list_workspaces", description: "The folders tasks of this chat may work in, with the repos in them.", fields: {}, run: async () => describeWorkspaces(workspace) },
     { name: "list_models", description: "The models a task can run on, and what the person set for each level.", fields: {}, run: () => describeModels(workspace) },
     { name: "list_connections", description: "The services that tasks of this chat can use, and those the person could connect.", fields: {}, run: async () => listConnections(workspace) },

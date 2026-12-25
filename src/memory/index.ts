@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { Refused } from "../core/errors.ts";
 import { DATA_DIR } from "../core/paths.ts";
 import { SECRET } from "../core/secret.ts";
+import type { Tool } from "../providers/types.ts";
 import type { Mark, Memory } from "./types.ts";
 
 const FILE = join(DATA_DIR, "memory.db"), LONGEST = 500, ROOM = 8000; // letters: one memory, and all that an agent is given at once
@@ -72,9 +73,16 @@ export async function forget({ memory }: Record<string, string | undefined>, wor
 
 const drop = ({ id }: Memory) => db.prepare("UPDATE memories SET goneAt = ? WHERE rowid = ?").run(Date.now(), id);
 
-export async function searchMemory({ words }: Record<string, string | undefined>, workspace: string) {
-  return list((words?.trim() ? matching(words, workspace) : newest(workspace)).slice(0, 20)) || "Nothing found";
-}
+/** `found` hears what an agent was shown that way. */
+export const searchMemory = (workspace: string, found = (_: Memory[]) => {}): Tool => ({
+  name: "search_memory", description: "Finds memories by word: those of this workspace and the shared ones.",
+  fields: { words: { about: "Words that may be in it. Leave out for the newest ones", optional: true } },
+  run: async ({ words }) => {
+    const some = (words?.trim() ? matching(words, workspace) : newest(workspace)).slice(0, 20);
+    found(some);
+    return list(some) || "Nothing found";
+  },
+});
 
 /** Too common to say what a text is about. */
 const EMPTY = new Set("the and for are was were has have had not but you your its that this with from what when where which who how why can could should would will does did into about than then them they there here all any some just like our out one use get make please".split(" "));
@@ -93,7 +101,8 @@ const newest = (place: string) => rows(`SELECT ${COLUMNS} FROM memories WHERE go
 function recall(text: string, place: string) {
   const all = new Map([...matching(text, place), ...newest(place).sort((a, b) => b.helped - a.helped)].map((m) => [m.id, m]));
   let room = ROOM;
-  return [...all.values()].sort((a, b) => +!!a.workspace - +!!b.workspace).filter((m) => (room -= m.text.length) >= 0);
+  const found = [...all.values()].sort((a, b) => +!!a.workspace - +!!b.workspace).filter((m) => (room -= m.text.length) >= 0);
+  return { found, left: all.size - found.length };
 }
 
 const list = (memories: Memory[]) => memories.map((m) => `- [${m.id}] ${m.text}`).join("\n");
@@ -106,9 +115,9 @@ export function memoryFor(workspace: string) {
   return {
     /** For the instructions, which a session never loses. */
     start(text: string) {
-      const found = recall(text, workspace);
+      const { found, left } = recall(text, workspace);
       given = new Map(first = new Map(found.map((m) => [key(m), m])));
-      return found.length ? `\n\nMemory. ${ABOUT}\n${list(found)}` : "";
+      return found.length ? `\n\nMemory. ${ABOUT}\n${list(found)}${left ? `\nThere are more that did not fit here.` : ""}` : "";
     },
     /** The message, with the few memories that have to do with it and that the session was not given yet. */
     addTo(message: string) {
@@ -118,6 +127,7 @@ export function memoryFor(workspace: string) {
     },
     /** Once a session was compacted, only its instructions are sure to be left. */
     compacted() { given = new Map(first); },
+    search: searchMemory(workspace, (found) => { for (const m of found) given.set(key(m), m); }),
     given: () => [...given.values()],
   };
 }

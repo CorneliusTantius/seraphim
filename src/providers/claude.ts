@@ -100,8 +100,8 @@ export const claude: Provider = {
             if (m.event.type === "content_block_delta" && m.event.delta.type === "text_delta") { onText(m.event.delta.text, starts); starts = false; }
           }
           if (setup.tools === "coding" && (m.type === "assistant" || m.type === "user") && Array.isArray(m.message.content)) for (const block of m.message.content) {
-            if (block.type === "tool_use") setup.onStep(`$ ${stepOf(block.name, block.input)}`);
-            if (block.type === "tool_result") setup.onStep(textOf(block.content));
+            if (block.type === "tool_use") setup.onStep(`$ ${stepOf(block.name, block.input)}`, block.id);
+            if (block.type === "tool_result") setup.onStep(textOf(block.content), block.tool_use_id);
           }
           if (m.type === "system" && m.subtype === "compact_boundary") setup.onCompact?.();
           if (m.type === "result" && m.is_error) throw new Error(m.subtype === "success" ? m.result.replace("Please run /login", "connect it in Settings") : m.errors.join("\n").replace(/^No conversation found.*/s, "This conversation is too old to go on. Start a new one.") || m.subtype); // it clears away what was not used for a month

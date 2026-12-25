@@ -98,8 +98,8 @@ export const pi: Provider = {
         if (stop.aborted) return;
         let starts = false;
         const abort = () => void session?.abort(), quiet = session.subscribe((e) => {
-          if (setup.tools === "coding" && e.type === "tool_execution_start") setup.onStep(`$ ${e.toolName === "bash" ? e.args?.command : `${e.toolName} ${JSON.stringify(e.args)}`}`);
-          if (setup.tools === "coding" && e.type === "tool_execution_end") setup.onStep(((e.result?.content ?? []) as { text?: string }[]).map((c) => c.text ?? "").join("\n"));
+          if (setup.tools === "coding" && e.type === "tool_execution_start") setup.onStep(`$ ${e.toolName === "bash" ? e.args?.command : `${e.toolName} ${JSON.stringify(e.args)}`}`, e.toolCallId);
+          if (setup.tools === "coding" && e.type === "tool_execution_end") setup.onStep(((e.result?.content ?? []) as { text?: string }[]).map((c) => c.text ?? "").join("\n"), e.toolCallId);
           if (e.type === "compaction_end" && e.result) setup.onCompact?.();
           if (e.type !== "message_update") return;
           if (e.assistantMessageEvent.type === "text_start") starts = true;
