@@ -13,6 +13,10 @@
 </p>
 
 <p align="center">
+  <a href="https://youtu.be/myMVwxSAMAg"><b>Watch the video</b></a>
+</p>
+
+<p align="center">
   <img src="docs/pictures/chat.jpg" width="100%" alt="The chat: two finished tasks, one at work, and an answer with bars and buttons">
 </p>
 
