@@ -1,30 +1,45 @@
-/* The chat without its text. Everything rests faded, and only what is at work or waits for the person is lit. */
+/* The chat without its text. Everything rests faded, and only what is at work is lit. An angel is there as long as its task, and comes out of the middle. */
 .angels{position:relative;width:min(960px,100%);margin:0 auto;overflow:hidden;animation:rise var(--slow) var(--ease)}
 .host{position:absolute;inset:0 48px 56px;height:max(100% - 136px,360px);margin:auto 0} /* with a phone's keyboard open the edges are cut off, instead of all moving together */
-.links{position:absolute;inset:0;width:100%;height:100%;overflow:visible;mask:radial-gradient(circle,transparent 88px,#000 128px)}
-.links line{stroke:var(--line);stroke-width:2;stroke-dasharray:2 6}
-.links :is(.due,.working) line{stroke:var(--line-lit)}
-.links .working .run{stroke:var(--busy);stroke-dasharray:16 104;animation:run 2.4s linear infinite}
-@keyframes run{from{stroke-dashoffset:16}to{stroke-dashoffset:-104}}
-.lead,.angel{position:absolute;display:grid;place-items:center;padding:0;border:0;background:none;color:inherit;transition:opacity var(--slow) var(--ease),color var(--fast)}
-button:is(.lead,.angel):not(:disabled){cursor:pointer}
-.lead{inset:0;width:160px;height:160px;margin:auto;opacity:.6}
-.lead i{width:100%;height:100%;background:currentColor;mask-size:100% 100%}
-.lead:not(:disabled):is(:hover,:focus-visible){opacity:.9}
-.lead.busy{animation:glow 1.2s var(--ease) infinite alternate}
+.links{position:absolute;top:50%;left:50%;width:1px;height:1px;overflow:visible}
+.links line{stroke:var(--line-lit);opacity:0;transition:opacity var(--fast)}
+.links [data-out] line{opacity:.45}
+.links .lit[data-out] line{opacity:1}
+.links .lit[data-out] .run{stroke:var(--busy);stroke-width:2;stroke-linecap:round;stroke-dasharray:12 200;animation:run 2.2s ease-in-out infinite}
+@keyframes run{from{stroke-dashoffset:0;opacity:0}25%,75%{opacity:1}to{stroke-dashoffset:-88;opacity:0}}
+.lead,.angel{position:absolute;top:50%;left:50%;display:grid;place-items:center;padding:0;border:0;background:none;color:inherit;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform}
+:is(.lead,.angel):not([aria-disabled=true],[aria-hidden=true]){cursor:pointer}
+.lead{width:160px;height:160px;margin:-80px 0 0 -80px;opacity:.6;transition:opacity var(--slow) var(--ease)}
+.lead:not([aria-disabled=true]):is(:hover,:focus-visible){opacity:.9}
+.lead.busy{animation:glow 1.2s ease-in-out infinite alternate}
 @keyframes glow{from{opacity:.55}to{opacity:1}}
-.angel{width:64px;height:48px;margin:-24px 0 0 -32px;background:radial-gradient(closest-side,var(--bg) 70%,transparent)}
-.angel>svg{width:51px;opacity:.14;transition:opacity var(--slow) var(--ease)}
-.angel.over>svg{opacity:.3}
-.angel.due>svg{opacity:.75}
-.angel.working>svg{opacity:.9}
-button.angel:is(:hover,:focus-visible)>svg{opacity:1}
-.angel .light{position:absolute;top:2px;right:4px}
+/* The wings beat one pair after the other, and the eye blinks. */
+.lead i{grid-area:1/1;width:100%;height:100%;background:currentColor;mask-size:100% 100%;animation:beat 3.4s ease-in-out infinite alternate;--turn:3deg}
+.lead i:nth-child(even){--turn:-3deg}
+.lead i:nth-child(n+3){animation-delay:-.7s}
+.lead i:nth-child(n+5){animation-delay:-1.4s;animation-direction:alternate-reverse}
+.lead i:last-child{animation:blink 6.5s infinite}
+.lead.busy i:not(:last-child){animation-duration:1.4s}
+@keyframes beat{from{transform:rotate(calc(-1*var(--turn)))}to{transform:rotate(var(--turn)) scale(1.03)}}
+@keyframes blink{0%,95%,100%{transform:none}97%{transform:scaleY(.12)}}
+.angel{width:64px;height:48px;margin:-24px 0 0 -32px}
+.angel>svg{width:51px;overflow:visible;opacity:0;scale:.2;transition:opacity .2s var(--ease),scale .2s var(--ease)}
+.angel:not([data-out]){pointer-events:none}
+.angel[data-out]>svg{opacity:.4;scale:1}
+.angel path{animation:beat 2.6s ease-in-out var(--late) infinite alternate;--turn:7deg}
+.angel path:first-child{transform-origin:6px 5px}
+.angel path:last-child{transform-origin:11px 5px;--turn:-7deg}
+.angel path:nth-child(2){transform-origin:8.5px 5px;animation:blink 5.5s var(--late) infinite}
+.angel.lit path:not(:nth-child(2)){animation-duration:.8s}
+.angel[data-out]:is(.lit,:hover,:focus-visible)>svg{opacity:1}
+.angel .light{position:absolute;top:2px;right:4px;transition:scale .15s .1s var(--ease)}
+.angel:not([data-out]) .light{scale:0}
 /* The name, for who points at it or comes with the keyboard. */
 .angel small{position:absolute;top:100%;left:50%;width:max-content;max-width:160px;translate:-50%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--dim);font-size:var(--small);line-height:1.4;opacity:0;pointer-events:none;transition:opacity var(--fast)}
 .angel:is(:hover,:focus-visible) small{opacity:1}
-.angels>.away{position:absolute;bottom:0;left:50%;gap:var(--s3);translate:-50%;font-variant-numeric:tabular-nums;animation:rise var(--slow) var(--ease)}
-.away span{display:inline-flex;align-items:center;gap:var(--s2)}
+.below{position:absolute;inset:auto 0 var(--s2);display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:var(--s2);font-variant-numeric:tabular-nums;pointer-events:none}
+.below .button{gap:var(--s3);border-radius:var(--rounder);pointer-events:auto;animation:rise var(--slow) var(--ease)}
+.below span{display:inline-flex;align-items:center;gap:var(--s2)}
 
 /* One card at a time. All are of one height, so that the buttons stay under the thumb. */
 .modal:has(.turn){width:min(720px,100vw - 2*var(--s6));height:min(560px,84dvh)}
@@ -40,9 +55,12 @@ footer .far{margin:var(--s2) 0 0;padding:0}
 @media(max-width:600px){
   .modal:has(.turn){width:100vw;height:80dvh}
   .host{inset-inline:36px}
-  .lead{width:96px;height:96px}
-  .links{mask-image:radial-gradient(circle,transparent 54px,#000 76px)}
+  .lead{width:96px;height:96px;margin:-48px 0 0 -48px}
   .angel>svg{width:34px}
   .angel .light{top:6px;right:10px}
 }
-@media(prefers-reduced-motion:reduce){.links .working .run{stroke-dasharray:none;opacity:.5}.links .working .run,.lead.busy{animation:none}.lead.busy{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .lead,.lead.busy,.lead i:nth-child(n),.angel path:nth-child(n),.links .lit[data-out] .run{animation:none}
+  .lead.busy{opacity:1}
+  .links .lit[data-out] .run{stroke-dasharray:none;opacity:.5}
+}

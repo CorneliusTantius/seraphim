@@ -9,11 +9,14 @@ export function stateOf(m: Shown, live: number[]): "due" | "working" | undefined
   return isOn(m.task) || live.includes(m.id) ? "working" : m.concluded ? undefined : "due";
 }
 
-/** The last card of each task, by its seat. A task keeps its seat. shortcut: with more tasks than seats a newer one takes that of an older one, which is then only in the cards; more seats if that is missed. */
-export function seated(messages: Shown[], seats: number): (Shown | undefined)[] {
-  const last = new Map(messages.flatMap((m) => (m.task ? [[m.task.id, m] as const] : []))), all: (Shown | undefined)[] = Array(seats).fill(undefined);
-  [...last].sort(([a], [b]) => a - b).forEach(([, m], i) => { all[i % seats] = m; });
-  return all;
+/** Whether it is a task the person is finished with. */
+export const isOver = (m: Shown, live: number[]) => !!m.task && !!m.concluded && !stateOf(m, live);
+
+/** The card of each task the person is not finished with, by its seat. `was` has the tasks as they sat before: those stay, and a new one takes the first free seat. shortcut: without a free one it is only in the cards until another is concluded; more seats if that is missed. */
+export function seated(messages: Shown[], live: number[], was: (number | undefined)[]): (Shown | undefined)[] {
+  const open = new Map(messages.flatMap((m) => (m.task && stateOf(m, live) ? [[m.task.id, m] as const] : []))), now = was.map((id) => (id !== undefined && open.has(id) ? id : undefined));
+  for (const id of [...open.keys()].sort((a, b) => a - b)) if (!now.includes(id) && now.includes(undefined)) now[now.indexOf(undefined)] = id;
+  return now.map((id) => (id === undefined ? undefined : open.get(id)));
 }
 
 /** What the person had written before the answer `id`. */

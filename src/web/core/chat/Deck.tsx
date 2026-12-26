@@ -6,16 +6,16 @@ import { Markdown } from "../../ui/markdown/Markdown";
 import { Modal } from "../../ui/modal/Modal";
 import { useTyped } from "../useTyped";
 import { Far, how } from "./Card";
-import { askedFor, isOn, stateOf } from "./cards";
+import { askedFor, isOn, isOver, stateOf } from "./cards";
 import { byOf, Request, Thinking, Under } from "./Message";
 import { Steps } from "./Steps";
 import type { View } from "./Transcript";
 import { useSeen } from "./useSeen";
 
-/** What there is to check and what is at work, one card at a time and in the order of the chat. `at` is the message on the card. */
-export function Deck({ messages, live, workspace, nameOf, at, onAt, onPick, onStop, onConclude, onSeen, onClose }: View & { at: number; onAt: (id: number) => void; onClose: () => void }) {
+/** What there is to check and what is at work, or with `past` what is concluded, one card at a time and in the order of the chat. `at` is the message on the card. */
+export function Deck({ messages, live, workspace, nameOf, at, past, onAt, onPick, onStop, onConclude, onSeen, onClose }: View & { at: number; past: boolean; onAt: (id: number) => void; onClose: () => void }) {
   const been = useRef(new Set<number>()).current.add(at), ending = useRef(false);
-  const cards = messages.filter((m) => m.id === at || stateOf(m, live) || (!m.task && been.has(m.id))); // one that is over once it was seen stays until the cards are closed
+  const cards = messages.filter((m) => m.id === at || (past ? isOver(m, live) : stateOf(m, live)) || (!m.task && been.has(m.id))); // one that is over once it was seen stays until the cards are closed
   const i = cards.findIndex((m) => m.id === at), message = cards[i], back = cards[i - 1], next = cards[i + 1];
   useSeen(message?.fresh ? [at] : [], onSeen);
   useEffect(() => {
@@ -36,13 +36,13 @@ export function Deck({ messages, live, workspace, nameOf, at, onAt, onPick, onSt
           <button type="button" class="button icon" aria-label="Next" disabled={!next} onClick={() => onAt(next.id)}><Icon name="open" /></button>
         </>}
         {task && (isOn(task) ? <button type="button" class="button quiet" onClick={() => onStop(task.id)}>Stop</button>
-          : concluded ? <button type="button" class="button" onClick={() => onConclude(at, false)}>Reopen</button>
+          : concluded ? <button type="submit" class="button" onClick={() => { ending.current = true; }}>Reopen</button>
           : !live.includes(at) && <button type={after ? "button" : "submit"} class="button primary" onClick={() => { if (after) { onConclude(at, true); onAt(after.id); } else ending.current = true; }}>Conclude</button>)}
       </form>
     </>
   );
   return (
-    <Modal title={task?.title ?? APP.name} page={at} foot={(task || cards.length > 1) && foot} onClose={() => { if (ending.current) onConclude(at, true); onClose(); }}>
+    <Modal title={task?.title ?? APP.name} page={at} foot={(task || cards.length > 1) && foot} onClose={() => { if (ending.current) onConclude(at, !concluded); onClose(); }}>
       {isOn(task) ? <Steps key={at} id={task!.id} workspace={workspace} /> : <Answer key={at} message={message} asked={askedFor(messages, at)} live={live.includes(at)} workspace={workspace} onPick={(text) => { onPick(text, at); onClose(); }} />}
     </Modal>
   );

@@ -29,6 +29,8 @@ The server only listens on your computer. The menu opens a way in from elsewhere
 
 ## Providers
 
+The search at the top of Settings finds a setting by its name or a word for it, such as "dark" or "plan".
+
 Settings > Accounts > Add account: pick a provider, then an account or an API key. Every connected provider is listed there; open one to see its models. A Claude plan also shows how much of its limits is used and when they reset. Logins and keys stay on this computer.
 
 - An Anthropic Console account runs on the Claude Agent SDK. So does a Claude plan, but only from the source: Anthropic does not let an app that others install offer that login.
@@ -54,7 +56,8 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 
 - Every task has a card under the request it is for. It says how the task goes, and once that is done the main agent writes the answer on it. The card shows at most three short points; tap it for the rest. Conclude it there once you are finished with it: it shrinks to one line, and can be reopened. Once all the cards of a message are concluded, the message itself moves into their popups.
 - You can send the next request meanwhile. The order never changes: a later answer does not push an earlier one down. If something is at work or new further up or down, a line above the message box says so, and takes you there.
-- For less text, turn on Settings > Appearance > Less text. Instead of the chat you then see Seraphim with an angel for each task, and a light runs to those at work. The button above the message box says how many answers there are to check and how many tasks are at work. It opens them as cards, one at a time, to read and conclude. Tap an angel for its own card, or Seraphim for its last answer without a task. Each device has its own choice.
+- For less text, turn on Settings > Appearance > Less text, which is still experimental. Instead of the chat you then see Seraphim with an angel for each task. It is lit while the task is at work, with a light running to it, and faded while its answer waits for you or it waits in line. Once you conclude the task it is gone. The concluded button has those, to read or reopen. The button above the message box says how many answers there are to check and how many tasks are at work. It opens them as cards, one at a time, to read and conclude. Tap an angel for its own card, or Seraphim for its last answer without a task. They hang together on springs, so you can also drag them.
+- Light mode is in Settings > Appearance too. Each device has its own choice of both.
 - If the main agent cannot write the answer, for example because the plan's limit is reached, the card shows the report itself.
 - A task on a project works right in its folder, and leaves its changes uncommitted unless you ask for a commit. The main agent picks the folder in its workspace. Anything not listed is refused. The source of Seraphim itself, if that is what runs, is always open, from the workspace it lies in, or from any if it lies in none. A folder that holds `~/.seraphim`, such as your whole home folder, cannot be listed.
 - It starts out knowing the `AGENTS.md` of that folder, or else its `CLAUDE.md`, and is told to read that of any other repo it changes.

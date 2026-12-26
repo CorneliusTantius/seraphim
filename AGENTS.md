@@ -33,9 +33,9 @@ What the main agent and the tasks are told is in the `prompts.ts` of `chat/` and
 
 Page, in `src/web/`, in the same way. All it takes from the server are types and a few lists:
 
-- `core/`: `chat/`, `settings/` (one file per tab), calling the API and polling; `modules.ts` says what a module can add. A chat shows as text (`chat/Transcript.tsx`) or, with "Less text", as angels and cards (`Angels.tsx`, `Deck.tsx`)
+- `core/`: `chat/`, `settings/` (one file per tab), calling the API and polling; `modules.ts` says what a module can add. A chat shows as text (`chat/Transcript.tsx`) or, with "Less text", as angels and cards (`Angels.tsx`, moved by `springs.ts`, and `Deck.tsx`)
 - `modules/`: `index.ts` is the list, with the tabs and pieces of `connections/`, `memory/` and `skills/`
-- `ui/`: shared parts that know nothing of the app. `styles/tokens.css` holds every colour, size and timing; buttons and fields build on it
+- `ui/`: shared parts that know nothing of the app. `styles/tokens.css` holds every colour, size and timing, for dark and light; buttons and fields build on it
 
 The website is `docs/index.html` with `site.css` and `site.js`, by hand and without a build. GitHub Pages publishes `docs/` from `main`. `pixel.woff2` is its own typeface for headings, where one pixel is a tenth of the font size, so those are in tens.
 
@@ -50,7 +50,7 @@ One request goes like this: `core/api.ts` → `chat/index.ts` → `conversation.
 - **A kind of agent**: an entry in `core/profiles/start.ts`.
 - **A helper after a task**: `after` in a module, with `ask` from `core/judge/ask.ts`. Its name in `CREW` in `core/settings/types.ts` gives it a model in Settings.
 - **Something new to show under an answer**: a `piece` in a module, or a `Piece` in `core/chat/types.ts`, read in `show.ts` there and drawn in `src/web/core/chat/Pieces.tsx`.
-- **A settings tab**: a `tab` in a module on the page, or a file in `src/web/core/settings/`, listed in `Settings.tsx`.
+- **A settings tab**: a `tab` in a module on the page, or a file in `src/web/core/settings/`, listed in `Settings.tsx`. The search finds it by its lines in `find.ts`, or by the `words` of the module's tab.
 - **An API call**: in `api` of a module, or a line in `core/api.ts`; the work itself belongs in its own file.
 
 ## Rules

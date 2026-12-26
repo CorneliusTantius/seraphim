@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import type { Account } from "../../server/core/providers/types";
 import type { Choice, Settings as Saved, What } from "../../server/core/settings/types";
 import type { Workspace } from "../../server/core/workspaces/types";
@@ -16,7 +16,8 @@ export function App() {
   const spaces = usePolling<Workspace[]>("/api/workspaces", 60_000);
   const [picked, setPicked] = useState(() => localStorage.getItem("workspace") ?? ""); // each device may look at another one
   const workspace = !spaces.data || spaces.data.some((w) => w.path === picked) ? picked : (spaces.data[0]?.path ?? "");
-  const [quiet, setQuiet] = useState(() => localStorage.getItem("quiet") === "yes");
+  const [quiet, setQuiet] = useKept("quiet"), [light, setLight] = useKept("light");
+  useLayoutEffect(() => { document.documentElement.toggleAttribute("data-light", light); }, [light]); // index.html does the same before the first paint
   const [open, setOpen] = useState<Tab>();
   const show = (tab?: Tab) => { setOpen(tab); void accounts.reload(); void spaces.reload(); };
 
@@ -27,7 +28,13 @@ export function App() {
   return (
     <>
       {(spaces.data || spaces.error || picked) && <Chat key={workspace} quiet={quiet} workspace={workspace} workspaces={spaces.data ?? []} onSwitch={(path) => { localStorage.setItem("workspace", path); setPicked(path); }} connected={connected} onSettings={(tab) => show(tab ?? "General")} />}
-      {open && <Settings start={open} workspace={workspace} general={{ settings, connected, onPick: pick, onTasks: async (tasks) => { await api("/api/settings", { tasks }); await reload(); } }} accounts={accounts} appearance={{ quiet, onQuiet: (on) => { localStorage.setItem("quiet", on ? "yes" : ""); setQuiet(on); } }} onClose={() => show()} />}
+      {open && <Settings start={open} workspace={workspace} general={{ settings, connected, onPick: pick, onTasks: async (tasks) => { await api("/api/settings", { tasks }); await reload(); } }} accounts={accounts} appearance={{ quiet, onQuiet: setQuiet, light, onLight: setLight }} onClose={() => show()} />}
     </>
   );
+}
+
+/** Yes or no, kept on this device. */
+function useKept(name: string) {
+  const [on, setOn] = useState(() => localStorage.getItem(name) === "yes");
+  return [on, (next: boolean) => { localStorage.setItem(name, next ? "yes" : ""); setOn(next); }] as const;
 }

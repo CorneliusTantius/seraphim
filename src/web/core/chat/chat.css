@@ -84,6 +84,7 @@ figcaption{color:var(--dim);font-size:var(--small)}
 .diagram{padding:var(--s3);border:1px solid var(--line);border-radius:var(--round);background:var(--surface);overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--raised) transparent;transition:border-color var(--fast)}
 .diagram:focus-visible{border-color:var(--line-lit)}
 .diagram img{display:block;width:calc(var(--wide)*1px);min-width:calc(var(--wide)*.66px);max-width:100%;margin:0 auto}
+:root[data-light] .diagram img{filter:invert(1) hue-rotate(180deg)} /* the server draws them for the dark */
 .picks{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .picks .button:disabled.primary{opacity:1}
 .modal .picks .button:not(.primary){background:var(--raised)}

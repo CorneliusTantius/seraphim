@@ -2,7 +2,7 @@
 button,input,select,textarea{font:inherit;color:inherit}
 :focus{outline:none}
 .button{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);flex:none;height:var(--control);padding:0 var(--s3);border:0;border-radius:var(--round);background:var(--raised);font-size:var(--small);font-weight:500;white-space:nowrap;cursor:pointer;transition:background var(--fast),color var(--fast),opacity var(--fast),transform var(--fast) var(--ease)}
-.button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--raised),white 9%)}
+.button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--raised),var(--lift) 9%)}
 .button:active{transform:scale(.96)}
 .button:disabled{opacity:.4;cursor:default;transform:none}
 .button.quiet{background:none;color:var(--dim)}
@@ -29,11 +29,11 @@ select.quiet:is(:hover,:focus-visible,:open){background-color:var(--raised);colo
   select,::picker(select){appearance:base-select}
   select{align-items:center;white-space:nowrap;overflow:clip;overflow-clip-margin:content-box}
   select::picker-icon{display:none}
-  ::picker(select){max-width:calc(100vw - 2*var(--s4));max-height:min(420px,60dvh);margin-block:var(--s1);padding:var(--s1);border:1px solid var(--line);border-radius:var(--round);background:var(--raised);color:var(--fg);box-shadow:0 16px 48px rgb(0 0 0/.5);scrollbar-width:thin;scrollbar-color:var(--line-lit) transparent;opacity:0;transform:translateY(4px);transition:opacity var(--fast),transform var(--fast) var(--ease),overlay var(--fast) allow-discrete,display var(--fast) allow-discrete}
+  ::picker(select){max-width:calc(100vw - 2*var(--s4));max-height:min(420px,60dvh);margin-block:var(--s1);padding:var(--s1);border:1px solid var(--line);border-radius:var(--round);background:var(--raised);color:var(--fg);box-shadow:0 16px 48px var(--shade);scrollbar-width:thin;scrollbar-color:var(--line-lit) transparent;opacity:0;transform:translateY(4px);transition:opacity var(--fast),transform var(--fast) var(--ease),overlay var(--fast) allow-discrete,display var(--fast) allow-discrete}
   select:open::picker(select){opacity:1;transform:none}
   @starting-style{select:open::picker(select){opacity:0;transform:translateY(4px)}}
   select option{min-height:var(--control);padding:var(--s1) var(--s2);white-space:normal;overflow-wrap:anywhere;border-radius:6px;background:none;font-size:var(--small);font-weight:400}
-  select option:is(:hover,:focus-visible){background:color-mix(in srgb,var(--raised),white 9%)}
+  select option:is(:hover,:focus-visible){background:color-mix(in srgb,var(--raised),var(--lift) 9%)}
   select option::checkmark{order:1;margin-left:auto;padding-left:var(--s3)}
   select optgroup{color:var(--dim);font-size:var(--small);font-weight:500}
   select optgroup option{color:var(--fg)}

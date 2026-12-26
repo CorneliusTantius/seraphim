@@ -1,10 +1,16 @@
-.settings{display:grid;grid-template-columns:128px minmax(0,1fr);gap:var(--s4);min-height:min(400px,60dvh)}
+.settings{display:grid;grid-template:max-content 1fr/128px minmax(0,1fr);gap:var(--s4);min-height:min(400px,60dvh)}
+.settings>:is([type=search],.found){grid-column:1/-1}
+.found{display:grid;align-content:start}
+.settings ::-webkit-search-cancel-button{opacity:.5}
+.found .button.quiet{justify-content:space-between;color:var(--fg)}
+.found small{color:var(--dim);font-size:var(--small);font-weight:400}
 .settings nav{display:grid;align-content:start;gap:var(--s1)}
 .settings nav .button{justify-content:flex-start}
 .settings nav [aria-current]{background:var(--raised);color:var(--fg)}
 .page{display:grid;align-content:start;gap:var(--s3);overflow-wrap:anywhere}
 .row,.add>header{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:var(--control)}
 
+.row h3 small{margin-left:var(--s1);color:var(--dim);font-size:var(--small);font-weight:400}
 .row .short{width:76px}
 .models{display:grid;gap:var(--s2)}
 .models p+h3{margin-top:var(--s3)}
@@ -16,8 +22,8 @@
 
 .add,.add form{display:grid;gap:var(--s3)}
 .add{padding:var(--s3) var(--s4) var(--s4);border-radius:var(--round);background:var(--raised);animation:rise var(--slow) var(--ease)}
-.add .button:not(.primary,.quiet){background:color-mix(in srgb,var(--raised),white 9%)}
-.add .button:not(.primary,.quiet):is(:hover,:focus-visible){background:color-mix(in srgb,var(--raised),white 18%)}
+.add .button:not(.primary,.quiet){background:color-mix(in srgb,var(--raised),var(--lift) 9%)}
+.add .button:not(.primary,.quiet):is(:hover,:focus-visible){background:color-mix(in srgb,var(--raised),var(--lift) 18%)}
 .add form .button{justify-self:start}
 .ways{display:flex;flex-wrap:wrap;gap:var(--s2);animation:rise var(--slow) var(--ease)}
 
@@ -44,7 +50,7 @@
 .loading{display:grid;gap:var(--s2)}
 .loading i{height:48px;border-radius:var(--round);background:var(--raised);animation:pulse .7s infinite alternate}
 @media(max-width:600px){
-  .settings{grid-template-columns:minmax(0,1fr);grid-template-rows:max-content 1fr;min-height:68dvh}
+  .settings{grid-template:max-content max-content 1fr/minmax(0,1fr);min-height:68dvh}
   .settings nav{display:flex;flex-wrap:wrap}
   .settings nav .button{flex:auto;justify-content:center;padding-inline:2px;font-size:var(--small)}
 }

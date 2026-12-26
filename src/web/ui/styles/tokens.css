@@ -3,12 +3,20 @@
   color-scheme:dark;
   --bg:#0d0d0e;--surface:#161617;--raised:#202022;--line:rgb(255 255 255/.08);--line-lit:rgb(255 255 255/.2);
   --fg:#eeeeef;--dim:#9b9b9e;--accent:#cfcfd1;--on-accent:#161617;
+  --lift:white;--shade:rgb(0 0 0/.5);--veil:rgb(0 0 0/.55); /* what is pointed at, under a popup, and over the page behind it */
   --good:#a5c4ae;--busy:#d3c394;--danger:#e08f89; /* for states only, and close to the silver */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;
   --small:13px;--text:15px;--title:22px;
   --round:10px;--rounder:20px;
   --control:32px;
   --fast:140ms;--slow:260ms;--ease:cubic-bezier(.2,.8,.2,1);
+}
+:root[data-light]{
+  color-scheme:light;
+  --bg:#f4f4f5;--surface:#fcfcfc;--raised:#e8e8ea;--line:rgb(0 0 0/.1);--line-lit:rgb(0 0 0/.26);
+  --fg:#1b1b1d;--dim:#626266;--accent:#343437;--on-accent:#f7f7f8;
+  --lift:black;--shade:rgb(0 0 0/.18);--veil:rgb(0 0 0/.22);
+  --good:#4a7a59;--busy:#8a7032;--danger:#a94a43;
 }
 @media(pointer:coarse){:root{--control:44px;--small:14px;--text:16px}} /* 16px keeps a phone from zooming in on a field */
 @media(prefers-reduced-motion:reduce){:root{--fast:0s;--slow:0s}}
