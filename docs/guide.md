@@ -101,8 +101,9 @@ A skill is a guide for one kind of work, so that the next time does not start fr
 
 ## Agents
 
-Each task goes to one of four agents, picked by the main agent: Coder, Maker (videos, design, sound), Investigator (finds out, changes nothing) and Writer. What makes them different is a profile, a short text on how they work, which comes with every task. The main agent has one too. Read and change them in Settings > Agents, or add one of your own.
+Each task goes to one of five agents, picked by the main agent: Coder, Maker (videos, design, sound), Investigator (finds out what is going on in your code, logs and data), Researcher (finds out on the web, with its sources) and Writer. The Investigator and the Researcher change nothing. What makes them different is a profile, a short text on how they work, which comes with every task. The main agent has one too. Read and change them in Settings > Agents, or add one of your own.
 
+- Tasks have no search tool of their own. The Researcher reads the web from the command line, where some search engines turn it away. A search service under [Connections](#connections) helps.
 - Each workspace has its own. All start the same, and what one learns stays there.
 - The judge also says whether a lost point came from a habit, of the task's agent or of the main agent in how it handed the work over. For that it sees your last three messages next to the task. Once a flaw was seen in three tasks, the builder puts one passage of that profile right.
 - If an agent does worse after a change, the builder can take it back. So can you: the last change is shown with a button to undo it.

@@ -38,7 +38,7 @@ Open http://127.0.0.1:20100 and add an account: a Claude plan, an API key, or [a
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/tasks.svg" width="36" alt=""><br><b>Tasks</b><br>Ask for several things at once. Each gets a card, and they run side by side.</td>
-<td width="50%" valign="top"><img src="docs/pictures/agents.svg" width="36" alt=""><br><b>Agents</b><br>Coder, Maker, Investigator and Writer, or one of your own.</td>
+<td width="50%" valign="top"><img src="docs/pictures/agents.svg" width="36" alt=""><br><b>Agents</b><br>Coder, Maker, Investigator, Researcher and Writer, or one of your own.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/memory.svg" width="36" alt=""><br><b>Memory</b><br>Keeps what is worth knowing, and corrects what turned out wrong.</td>
@@ -53,7 +53,7 @@ Open http://127.0.0.1:20100 and add an account: a Claude plan, an API key, or [a
 ## How it gets better
 
 <p align="center">
-  <img src="docs/pictures/how.svg" width="720" alt="You ask Seraphim, it hands the work to an agent, then a judge scores it, a librarian remembers, and a builder improves the agents">
+  <img src="docs/pictures/how.svg" width="720" alt="You ask Seraphim, it hands the work to an agent, then a judge scores it, a librarian remembers, and a builder improves Seraphim and its agents">
 </p>
 
 ## More

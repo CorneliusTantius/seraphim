@@ -54,31 +54,65 @@ h2+p{margin-top:20px;max-width:32em}
 
 .chat{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:64px;align-items:center}
 .app{border:1px solid var(--line);border-radius:20px;background:var(--bg);box-shadow:0 0 0 6px rgb(255 255 255/.03),0 40px 120px rgb(207 207 209/.07);font-size:15px;overflow:hidden}
-.app p,.app li{color:var(--fg)}
-.bar{display:flex;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.app :is(p,li){color:var(--fg)}
+.app small{color:var(--dim);font-size:13px}
+.bar{display:flex;align-items:center;gap:16px;min-height:52px;padding:4px 8px 4px 20px;border-bottom:1px solid var(--line)}
 .bar b{font-weight:600}.bar span{color:var(--dim)}
-.talk{display:flex;flex-direction:column;justify-content:flex-end;gap:20px;padding:24px 20px}
+.again{min-height:44px;margin-left:auto;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--dim);font:500 14px system-ui,sans-serif;cursor:pointer;transition:color .14s}
+.again:hover{color:var(--fg)}
+/* As in a real chat, what is new is at the bottom and the oldest leaves at the top. */
+.stage{position:relative;height:580px;overflow:hidden}
+.talk{display:flex;flex-direction:column;justify-content:flex-end;gap:20px;height:100%;padding:24px 20px;transition:filter .26s,opacity .26s}
+.talk>*{flex:none}
+.stage:has(.open) .talk{filter:blur(5px);opacity:.4}
 .talk .you{align-self:flex-end;max-width:85%;padding:8px 16px;border-radius:20px;background:var(--surface);color:#bababd}
-.card,.say{width:88%}
-.card{border:1px solid var(--line);border-radius:20px;background:var(--surface);font-size:14px}
+.card{width:88%;border:1px solid var(--line);border-radius:20px;background:var(--surface);font-size:14px;transition:background .14s}
 .card+.card{margin-top:-10px}
 .top{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 16px}
 .top b{flex:1;font-weight:500}
-.app .top small{color:var(--dim);font-size:13px;white-space:nowrap}
+.top small{white-space:nowrap}
 .light{flex:none;width:8px;height:8px;border-radius:50%;background:var(--good)}
 .card ul{padding:0 16px 14px 32px;line-height:1.7}
 .card li::before{content:"";float:left;width:4px;height:4px;margin:.75em 0 0 -14px;border-radius:50%;background:var(--dim)}
-.steps{display:none;gap:6px;padding:2px 16px 18px 32px}
-.steps i{width:8px;height:8px;border-radius:50%;background:var(--lit);transition:background .26s}
-.steps .on{background:var(--good)}
-.steps .now,.working .light{background:var(--busy);animation:pulse .7s infinite alternate}@keyframes pulse{to{opacity:.35}}
-.working .steps{display:flex}.working ul{display:none}
-.say dl{display:grid;gap:12px;margin-top:12px}
-.say dl div{display:grid;grid-template-columns:1fr auto;gap:4px}
-.say dd{color:var(--dim)}
-.say i{grid-column:1/-1;width:var(--w,100%);height:6px;border-radius:3px;background:var(--accent);transform-origin:left;transition:transform .9s .2s var(--ease)}
-.playing [data-at]{display:none}
-.playing .in{display:revert;animation:rise .26s var(--ease)}.playing div.in i:where(.say i){animation:grow .9s .2s var(--ease) backwards}
+.card.pressed{background:var(--raised)}
+.concluded{background:none}
+.concluded :is(b,.light){opacity:.55}
+.app .concluded small{color:var(--good)}
+.far{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 14px 32px}
+.far span{flex:0 0 100%}
+.far i{width:8px;height:8px;border-radius:50%;background:var(--lit)}
+.far .on{background:var(--good)}
+.far .now,.working .light{background:var(--busy);animation:pulse .7s infinite alternate}@keyframes pulse{to{opacity:.35}}
+:is(.working,.concluded) ul{display:none}
+
+.pop{position:absolute;inset:28px 28px auto;display:grid;gap:16px;padding:0 20px 18px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 24px 80px rgb(0 0 0/.5);visibility:hidden;opacity:0;transform:translateY(12px) scale(.98);transition:opacity .26s var(--ease),transform .26s var(--ease),visibility .26s}
+.pop.open{visibility:visible;opacity:1;transform:none}
+.pop .top{min-height:60px;margin:0 -8px -12px 0;padding:0}
+.pop .top b{font-weight:600}
+.key{padding:6px 12px;border-radius:10px;background:var(--raised);font-size:14px;font-weight:500;transition:background .14s,scale .14s var(--ease)}
+.key.pressed{background:var(--accent);color:#161617;scale:.96}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.flow{display:grid;grid-template-columns:1fr 28px 1.3fr 28px 1fr;align-items:center;padding:20px 16px;border:1px solid var(--line);border-radius:10px;font-size:14px;line-height:1.35;text-align:center}
+.flow span{display:grid;place-items:center;min-height:56px;padding:6px;border:1px solid var(--lit);border-radius:8px;background:var(--raised)}
+.flow span:nth-of-type(2){border-color:var(--busy)}
+.flow i{height:1px;background:var(--dim);transform-origin:left}
+.file,.rows{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.file svg{display:block;width:100%;background:var(--bg)}
+.file p,.rows li{display:flex;justify-content:space-between;gap:12px;padding:10px 12px}
+.rows li+li{border-top:1px solid var(--line)}
+.app dl{display:grid;gap:12px}
+.app dl div{display:grid;grid-template-columns:1fr auto;gap:4px}
+.app dd{color:var(--dim)}
+.app dl i{grid-column:1/-1;width:var(--w,100%);height:6px;border-radius:3px;background:var(--accent);transform-origin:left}
+.open :is(.flow i,dl i){animation:grow .9s .3s var(--ease) backwards}.open .flow i:nth-of-type(2){animation-delay:.9s}
+.open .flow span{animation:rise .3s .2s var(--ease) backwards}.open .flow span:nth-of-type(2){animation-delay:.7s}.open .flow span:nth-of-type(3){animation-delay:1.3s}
+.open dl div+div i{animation-delay:.8s}
+
+.pointer{position:absolute;top:0;left:0;width:24px;opacity:0;translate:300px 540px;transition:translate .7s cubic-bezier(.4,0,.2,1),opacity .26s,scale .12s}
+.pointer.in{opacity:1}
+.pointer.tap{scale:.8}
+.playing .talk>:not(.in){display:none}
+.playing .in{animation:rise .26s var(--ease)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}@keyframes grow{from{transform:scaleX(0)}}
 
 .after ol{margin-top:56px;border-bottom:1px solid var(--line)}
@@ -92,8 +126,10 @@ h2+p{margin-top:20px;max-width:32em}
 .diff{display:grid;gap:6px;padding:14px}
 .diff p{padding:6px 10px;border-radius:6px}
 .diff :is(ins,del){text-decoration:none}
-.diff p:first-child{color:var(--danger);background:rgb(224 143 137/.08)}
-.diff p:last-child{color:var(--good);background:rgb(165 196 174/.1)}
+.diff small{padding:4px 10px 0;color:var(--dim);font-size:14px}
+.diff p+small{margin-top:10px}
+.diff p:has(del){color:var(--danger);background:rgb(224 143 137/.08)}
+.diff p:has(ins){color:var(--good);background:rgb(165 196 174/.1)}
 
 .wings h2{text-align:center}
 .wings>div{position:relative;margin-top:64px}
@@ -153,7 +189,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
   .lead{margin-top:20px;font-size:17px}.go{margin-top:24px}.go .button{flex:1}
   .wings ul{grid-template-columns:1fr;gap:28px}
   .wings li{grid-template-columns:64px 1fr;column-gap:20px}.wings li>svg{grid-row:span 2;margin:4px 0 0}
-  .card,.say{width:100%}.talk{padding:18px 14px}
+  .card{width:100%}.talk{padding:18px 14px}
+  .pop{inset:auto 0 0;padding-inline:16px;border-width:1px 0 0;border-radius:20px 20px 0 0;transform:translateY(100%)}
+  .flow{grid-template-columns:1fr 14px 1.3fr 14px 1fr;padding:14px 10px;font-size:13px}
   .code{padding:22px 20px}.code pre{font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.code .button{width:100%}
 }
 @media(max-width:379px){:root{--h1:30px}}
