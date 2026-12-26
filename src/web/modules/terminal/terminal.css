@@ -1,0 +1,9 @@
+.modal:has(.terminal){height:84dvh}
+.modal:has(.terminal)>.body{flex:1;grid-template-rows:minmax(0,1fr);overflow:hidden}
+.terminal{display:flex;flex-direction:column;gap:var(--s2);min-height:0}
+.screen{flex:1;min-height:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--round);background:var(--bg);touch-action:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;overflow:hidden}
+.screen .xterm{height:100%;padding:var(--s2)} /* here, and no border, as the number of rows is worked out from this */
+.screen .xterm .xterm-viewport{background:none}
+.screen .xterm-helper-textarea{font-size:16px} /* or a phone zooms in on it */
+.keys{display:none}
+@media(pointer:coarse){.keys{display:flex;flex-wrap:wrap;gap:var(--s1)} .keys .button{flex:1;padding:0 var(--s2);white-space:nowrap}}

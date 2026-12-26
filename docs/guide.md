@@ -46,6 +46,10 @@ A workspace is a folder you list in Settings > Workspaces: one repo, or a folder
 - A workspace you take off the list keeps its chat. It is back when you add the folder again.
 - Before you list the first one there is a chat without a workspace, for talk and tasks that need no project.
 
+### Terminal
+
+The `>_` button at the top opens a terminal in the workspace, on your phone too. Closing it leaves what runs there running, until you type `exit` or Seraphim stops. It is behind the same wall as the tasks: it sees the workspace and your GitHub login, not the rest of your home folder, and `sudo` does not work. Tasks can read what is on it, so do not type passwords there.
+
 ## Answers
 
 The main agent keeps its text short and can put five things under it with `show`: buttons that answer its question with a tap, rows that open for details, bars to compare amounts, files and diagrams. Videos, pictures and sound show in place, other files open in a tab of their own; only files in a workspace, or that a task without a project left behind, can be opened. A web page a task made can run there, but cannot reach Seraphim, nor files next to it. Diagrams it writes in [Mermaid](https://mermaid.js.org), and the server draws those, so the page only gets a picture. It only fills them in; how they look is up to the page (`src/server/core/chat/show.ts`, `src/web/core/chat/Pieces.tsx`). Buttons stay until you tap one, and Seraphim is told which answer they belong to. Of other long answers only the start stays once you have seen them and gone on.

@@ -4,6 +4,8 @@ import type { ComponentType } from "preact";
 export type Module = {
   /** A tab in Settings. `words` are others to find it by. */
   tab?: { title: string; words?: string; page: ComponentType<{ workspace: string }> };
+  /** A button at the top of the page, once there is a workspace. */
+  button?: ComponentType<{ workspace: string }>;
   /** Draws what the main agent shows with the module's own kind of piece. `onPick` answers for the person. */
   piece?: { kind: string; view: ComponentType<PieceProps> };
 };

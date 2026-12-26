@@ -17,8 +17,8 @@ const NEEDED = [...(process.env.PATH ?? "").split(delimiter), join(dirname(proce
 /** The shell this app was started from may hold passwords, so only what programs need goes on. */
 export const taskEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(PATH|HOME|USER|LOGNAME|SHELL|LANG|LC_\w+|TERM|TZ|TMPDIR|NODE_EXTRA_CA_CERTS|(https?|all|no)_proxy)$/i.test(k)));
 
-/** Keeps the current folder. Without a wall nothing runs at all. */
-const walled = (area: string, reads: string[], command: string[]) => ["env", "-i", ...Object.entries(taskEnv).map(([k, v]) => `${k}=${v}`), ...(process.platform === "darwin" ? onMac : onLinux)(area, reads), ...command]; // -i again: Claude reads ~/.bashrc before it gets here
+/** The command line that runs `command` behind the wall. Keeps the current folder. Without a wall nothing runs at all. */
+export const walled = (area: string, reads: string[], command: string[]) => ["env", "-i", ...Object.entries(taskEnv).map(([k, v]) => `${k}=${v}`), ...(process.platform === "darwin" ? onMac : onLinux)(area, reads), ...command]; // -i again: Claude reads ~/.bashrc before it gets here
 
 /** What leads around the wall: the services of the desktop, and in WSL the drives of Windows and the socket that starts its programs. */
 const ways = () => ["/run/user", "/run/WSL", ...(existsSync("/run/WSL") ? readdirSync("/mnt").filter((name) => name.length === 1).map((name) => `/mnt/${name}`) : [])].filter((p) => existsSync(p));

@@ -1,3 +1,8 @@
 .bar{display:flex;align-items:center;gap:var(--s1);padding:var(--s3) var(--s3) var(--s2) var(--s4)}
 .beside{flex:1;min-width:0}
 @media(max-width:600px){.bar:has(.beside:not(:empty)) h1{position:absolute;clip-path:inset(50%)} .beside{margin-left:calc(var(--s3)*-1)}} /* no room for both: what is next to the name matters more, and a screen reader still says the name */
+/* The name of an icon, for who points at it or comes with the keyboard. */
+.bar .icon{position:relative}
+.bar .icon::after{content:attr(aria-label);position:absolute;z-index:1;top:calc(100% + var(--s1));right:0;padding:var(--s1) var(--s2);border:1px solid var(--line);border-radius:var(--round);background:var(--raised);color:var(--fg);font-size:var(--small);line-height:1.4;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity var(--fast)}
+.bar .icon:focus-visible::after{opacity:1}
+@media(hover:hover){.bar .icon:hover::after{opacity:1}}

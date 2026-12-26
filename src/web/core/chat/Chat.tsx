@@ -7,6 +7,7 @@ import { Bar } from "../../ui/bar/Bar";
 import { Icon } from "../../ui/icon/Icon";
 import { Modal } from "../../ui/modal/Modal";
 import { api } from "../api";
+import { modules } from "../modules";
 import { usePolling } from "../usePolling";
 import { Angels } from "./Angels";
 import { isOn } from "./cards";
@@ -45,7 +46,8 @@ export function Chat({ quiet, workspace, workspaces, onSwitch, connected, onSett
   return (
     <>
       <Bar title={APP.name} beside={!!workspaces.length && <Switcher workspaces={workspaces} workspace={workspace} elsewhere={data?.elsewhere ?? {}} onSwitch={onSwitch} onAdd={() => onSettings("Workspaces")} />}>
-        {!!messages.length && <button type="button" class="button quiet" onClick={() => setClearing(true)}><Icon name="plus" />New chat</button>}
+        {!!messages.length && <button type="button" class="button quiet icon" aria-label="New chat" onClick={() => setClearing(true)}><Icon name="plus" /></button>}
+        {!!workspace && modules.map(({ button: Button }, i) => Button && <Button key={i} workspace={workspace} />)}
         <button type="button" class="button quiet icon" aria-label="Settings" onClick={() => onSettings()}><Icon name="settings" /></button>
       </Bar>
       {clearing && (
