@@ -131,6 +131,22 @@ Tasks can use services such as Linear or Notion through their MCP server. Pick o
 - Some services only let in apps they know, such as Figma and Vercel. Others, such as Asana and Google, want an app of your own first, which does not work yet.
 - Only servers with an address work, not programs that run on this computer. Pictures they return are left out.
 
+## Sync
+
+Settings > Sync keeps an encrypted copy of `~/.seraphim` in a private repo of yours, `seraphim-dotfiles`, with your logins and keys. It needs [gh](https://cli.github.com), signed in with `gh auth login`. It only syncs when you press the button.
+
+Tasks can use your GitHub, so the copy can only be opened with a key that they cannot read. It is in `~/.seraphim/sync.key`: keep it in your password manager. If the computer is lost and the key with it, nobody can open the copy.
+
+On another computer:
+
+1. Start Seraphim there and run `gh auth login`.
+2. Paste the key in Settings > Sync and press Fetch my copy.
+3. Restart Seraphim: `R` in its menu. What was there before moves to `~/.seraphim/before-…`, which you can delete.
+
+- Your projects are not in the copy. Put them in the same folders as before, or add them again as workspaces.
+- Some logins, such as that of a Claude plan, may work on one computer at a time. If one is refused, sign in again.
+- What you delete here is gone from the next copy, but GitHub keeps the older ones. Delete the repo to get rid of all.
+
 ## Data
 
 Everything is in `~/.seraphim`, and there are no environment variables to set. The only file outside it is the systemd service, if you install it.
@@ -146,4 +162,5 @@ Everything is in `~/.seraphim`, and there are no environment variables to set. T
 - `skills/`: a folder for each workspace and one for the shared ones, with the skills in them
 - `walls/`: made by itself, what keeps tasks in their workspace
 - `claude/` (`claude-console/` when installed that way), `pi/`: each provider's own login, settings and sessions, apart from any Claude Code or pi you use yourself
+- `sync.key`, `sync.json`: the key of the copy on GitHub, and when it was made
 - `seraphim.log`, `seraphim.pid`: the server

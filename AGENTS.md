@@ -28,6 +28,7 @@ Backend, in `src/server/`:
   - `skills/`: guides to kinds of work, in the same files, with `builder.ts` as the one that keeps them
   - `connections/`: the services tasks can use; `mcp.ts` is all that talks to them
   - `terminal/`: a shell for the person, one for each workspace. It has to stay behind the wall: tasks can reach the API too
+  - `sync/`: the copy on GitHub, and back. Tasks can read the person's GitHub, so it is encrypted, and the API never gives the key. `restored.ts` is loaded before all else, to put a fetched copy in place
 - `index.ts`, `cli.ts`: the server for the page and the API (this computer only), and the menu
 
 What the main agent and the tasks are told is in the `prompts.ts` of `chat/` and `tasks/`, and what a module adds to that in its `index.ts`. A helper has its own in its file.
@@ -35,7 +36,7 @@ What the main agent and the tasks are told is in the `prompts.ts` of `chat/` and
 Page, in `src/web/`, in the same way. All it takes from the server are types and a few lists:
 
 - `core/`: `chat/`, `settings/` (one file per tab), calling the API and polling; `modules.ts` says what a module can add. A chat shows as text (`chat/Transcript.tsx`) or, with "Less text", as angels and cards (`Angels.tsx`, moved by `springs.ts`, and `Deck.tsx`)
-- `modules/`: `index.ts` is the list, with the tabs and pieces of `connections/`, `memory/` and `skills/`, and the button of `terminal/`. Its `Screen.tsx` is only loaded once it is opened, as xterm.js is large
+- `modules/`: `index.ts` is the list, with the tabs and pieces of `connections/`, `memory/`, `skills/` and `sync/`, and the button of `terminal/`. Its `Screen.tsx` is only loaded once it is opened, as xterm.js is large
 - `ui/`: shared parts that know nothing of the app. `styles/tokens.css` holds every colour, size and timing, for dark and light; buttons and fields build on it
 
 The website is `docs/index.html` with `site.css` and `site.js`, by hand and without a build. GitHub Pages publishes `docs/` from `main`. `pixel.woff2` is its own typeface for headings, where one pixel is a tenth of the font size, so those are in tens.
