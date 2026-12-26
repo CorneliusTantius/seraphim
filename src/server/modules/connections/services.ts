@@ -9,6 +9,7 @@ export const SERVICES: { name: string; url: string; key?: string }[] = [
   { name: "GitLab", url: "https://gitlab.com/api/v4/mcp" },
   { name: "Granola", url: "https://mcp.granola.ai/mcp" },
   { name: "Intercom", url: "https://mcp.intercom.com/mcp" },
+  { name: "Lark", url: "https://mcp.larksuite.com/mcp" },
   { name: "Linear", url: "https://mcp.linear.app/mcp" },
   { name: "Miro", url: "https://mcp.miro.com" },
   { name: "Monday", url: "https://mcp.monday.com/mcp" },
