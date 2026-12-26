@@ -64,6 +64,7 @@ h2+p{margin-top:20px;max-width:32em}
 .stage{position:relative;height:580px;overflow:hidden}
 .talk{display:flex;flex-direction:column;justify-content:flex-end;gap:20px;height:100%;padding:24px 20px;transition:filter .26s,opacity .26s}
 .talk>*{flex:none}
+.leaving .talk{opacity:0}
 .stage:has(.open) .talk{filter:blur(5px);opacity:.4}
 .talk .you{align-self:flex-end;max-width:85%;padding:8px 16px;border-radius:20px;background:var(--surface);color:#bababd}
 .card{width:88%;border:1px solid var(--line);border-radius:20px;background:var(--surface);font-size:14px;transition:background .14s}

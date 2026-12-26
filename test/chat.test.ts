@@ -50,6 +50,7 @@ test("one provider that fails leaves the others usable", async () => {
 /** As the page gets it, without the numbers of the messages. */
 const read = (): Omit<Shown, "id">[] => JSON.parse(JSON.stringify(readChat({}).messages)).map(({ id: _, ...m }: Shown) => m);
 const settled = async () => { while (readChat({}).live.length) await new Promise((r) => setTimeout(r, 1)); return read(); };
+const until = async (ok: () => boolean) => { for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(ok()); };
 
 test("nothing is sent before a model is picked", () => assert.throws(() => sendMessage({ text: "hi" }), /Pick a model/));
 
@@ -90,11 +91,11 @@ test("every task has a card of its own under the request, and the answer is writ
   const { continueTask, startTask, stopTask } = await import("../src/server/core/tasks/index.ts"), wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const look = () => read().map((m) => [m.from, m.task && `${m.task.title} ${m.task.state}`]);
   newChat({});
-  await startTask({ title: "early", goal: "look first" }, ""); await wait(200);
+  await startTask({ title: "early", goal: "look first" }, ""); await until(() => !!read()[0]?.text);
   assert.match((await settled())[0].text, /"early": done/); // in a new chat too, or nobody would hear of it
   sendMessage({ text: "wait" });
   await startTask({ title: "quick", goal: "look around" }, ""); await startTask({ title: "slow", goal: "wait" }, "");
-  sendMessage({ text: "something else" }); stopAnswer({}); await wait(200);
+  sendMessage({ text: "something else" }); stopAnswer({}); await until(() => !!read()[3]?.text);
   assert.deepEqual(look(), [["ai", "early done"], ["you", undefined], ["ai", undefined], ["ai", "quick done"], ["ai", "slow running"], ["you", undefined], ["ai", undefined]]);
   const quick = (await settled())[3];
   assert.match(quick.text, /not from the person[^]*"quick": done[^]*Report: two plain {2}look around[^]*They asked: "wait"[^]*leave their part out: "slow" \(still at work\)/);
@@ -113,7 +114,7 @@ test("every task has a card of its own under the request, and the answer is writ
 test("a word that a task has started is left out, and a tapped button says which answer it belongs to", async () => {
   const { startTask } = await import("../src/server/core/tasks/index.ts"), open = providers.two.open;
   let said = ""; providers.two.open = (setup) => { const c = open(setup); return setup.tools === "coding" ? c : { ...c, async send(text, _m, _t, onText) { said = text; if (text === "go") await startTask({ title: "job", goal: "look" }, ""); onText(text === "go" ? "I've started both, read-only: the scripts and the sizes." : "Fine", true); } }; };
-  newChat({}); sendMessage({ text: "go" }); await new Promise((r) => setTimeout(r, 200));
+  newChat({}); sendMessage({ text: "go" }); await until(() => !!read()[1]?.text && !!read()[1].task);
   assert.deepEqual((await settled()).map((m) => [m.text, m.task?.title]), [["go", undefined], ["Fine", "job"]]);
   sendMessage({ text: "Fix it", about: readChat({}).messages[1].id }); await settled();
   assert.match(said, /^Fix it\n\n\(A tap on a button under this answer of yours: "Fine"\)/);

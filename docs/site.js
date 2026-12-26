@@ -7,15 +7,14 @@ if (!still) addEventListener("pointermove", (e) => {
   eye.setAttribute("transform", `translate(${look(e.clientX, r.x + r.width / 2)} ${look(e.clientY, r.y + r.height / 2)})`);
 }, { passive: true });
 
-// The chat plays when it comes into view. The page itself holds how it ends, for when nothing may move.
+// The chat plays over and over while it is in view, until somebody stops it. The page itself holds how it ends, for then and for when nothing may move.
 const stage = document.querySelector(".stage"), again = document.querySelector(".again"), end = stage.innerHTML;
-let run = 0, playing = false;
+let run = 0, playing = false, stopped = false, seen = false;
 
 function finish() {
   run++; playing = false;
-  stage.classList.remove("playing");
+  stage.classList.remove("playing", "leaving");
   stage.innerHTML = end;
-  again.textContent = "Play again";
 }
 
 function clear() {
@@ -26,7 +25,7 @@ function clear() {
 
 async function play() {
   clear();
-  playing = true; again.textContent = "Skip";
+  playing = true;
   const mine = run, wait = (ms) => new Promise((go) => setTimeout(() => mine === run && go(), ms)); // one that was skipped just never goes on
   const [asked, picked] = stage.querySelectorAll(".you"), [slow, post, small] = stage.querySelectorAll(".card"), [why, cookies, result] = stage.querySelectorAll(".pop"), pointer = stage.querySelector(".pointer");
 
@@ -51,6 +50,8 @@ async function play() {
     pointer.classList.remove("tap"); it.classList.remove("pressed");
   }
 
+  const conclude = (card) => { card.classList.add("concluded"); card.querySelector("small").textContent = "Concluded"; };
+
   await wait(300);
   asked.classList.add("in");
   await wait(700);
@@ -74,22 +75,33 @@ async function play() {
   await wait(2000);
   await tap(cookies.querySelector(".key"));
   cookies.classList.remove("open");
-  post.classList.add("concluded"); post.querySelector("small").textContent = "Concluded";
+  conclude(post);
   await fixing;
   await wait(400);
 
   await tap(small);
   result.classList.add("open");
   pointer.classList.remove("in");
-  await wait(2000);
-  playing = false; again.textContent = "Play again";
+  await wait(3500);
+  await tap(result.querySelector(".key"));
+  result.classList.remove("open"); pointer.classList.remove("in");
+  conclude(small);
+  await wait(1500);
+  stage.classList.add("leaving");
+  await wait(400);
+  playing = false;
+  if (seen) play();
 }
 
 if (!still) {
   clear();
   again.hidden = false;
-  again.onclick = () => (playing ? finish() : play());
-  new IntersectionObserver(([seen], watch) => { if (seen.isIntersecting) { watch.disconnect(); play(); } }, { threshold: .35 }).observe(stage);
+  again.onclick = () => {
+    stopped = !stopped;
+    again.textContent = stopped ? "Play" : "Stop";
+    if (stopped) finish(); else play();
+  };
+  new IntersectionObserver((news) => { seen = news.at(-1).isIntersecting; if (seen && !playing && !stopped) play(); }, { threshold: .35 }).observe(stage);
 }
 
 const copy = document.querySelector(".code button"), said = copy.textContent;
