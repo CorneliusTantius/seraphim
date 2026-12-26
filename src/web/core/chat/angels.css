@@ -1,0 +1,48 @@
+/* The chat without its text. Everything rests faded, and only what is at work or waits for the person is lit. */
+.angels{position:relative;width:min(960px,100%);margin:0 auto;overflow:hidden;animation:rise var(--slow) var(--ease)}
+.host{position:absolute;inset:0 48px 56px;height:max(100% - 136px,360px);margin:auto 0} /* with a phone's keyboard open the edges are cut off, instead of all moving together */
+.links{position:absolute;inset:0;width:100%;height:100%;overflow:visible;mask:radial-gradient(circle,transparent 88px,#000 128px)}
+.links line{stroke:var(--line);stroke-width:2;stroke-dasharray:2 6}
+.links :is(.due,.working) line{stroke:var(--line-lit)}
+.links .working .run{stroke:var(--busy);stroke-dasharray:16 104;animation:run 2.4s linear infinite}
+@keyframes run{from{stroke-dashoffset:16}to{stroke-dashoffset:-104}}
+.lead,.angel{position:absolute;display:grid;place-items:center;padding:0;border:0;background:none;color:inherit;transition:opacity var(--slow) var(--ease),color var(--fast)}
+button:is(.lead,.angel):not(:disabled){cursor:pointer}
+.lead{inset:0;width:160px;height:160px;margin:auto;opacity:.6}
+.lead i{width:100%;height:100%;background:currentColor;mask-size:100% 100%}
+.lead:not(:disabled):is(:hover,:focus-visible){opacity:.9}
+.lead.busy{animation:glow 1.2s var(--ease) infinite alternate}
+@keyframes glow{from{opacity:.55}to{opacity:1}}
+.angel{width:64px;height:48px;margin:-24px 0 0 -32px;background:radial-gradient(closest-side,var(--bg) 70%,transparent)}
+.angel>svg{width:51px;opacity:.14;transition:opacity var(--slow) var(--ease)}
+.angel.over>svg{opacity:.3}
+.angel.due>svg{opacity:.75}
+.angel.working>svg{opacity:.9}
+button.angel:is(:hover,:focus-visible)>svg{opacity:1}
+.angel .light{position:absolute;top:2px;right:4px}
+/* The name, for who points at it or comes with the keyboard. */
+.angel small{position:absolute;top:100%;left:50%;width:max-content;max-width:160px;translate:-50%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--dim);font-size:var(--small);line-height:1.4;opacity:0;pointer-events:none;transition:opacity var(--fast)}
+.angel:is(:hover,:focus-visible) small{opacity:1}
+.angels>.away{position:absolute;bottom:0;left:50%;gap:var(--s3);translate:-50%;font-variant-numeric:tabular-nums;animation:rise var(--slow) var(--ease)}
+.away span{display:inline-flex;align-items:center;gap:var(--s2)}
+
+/* One card at a time. All are of one height, so that the buttons stay under the thumb. */
+.modal:has(.turn){width:min(720px,100vw - 2*var(--s6));height:min(560px,84dvh)}
+.modal:has(.turn)>.body{flex:1;align-content:start;animation:rise var(--slow) var(--ease)}
+.state{display:flex;align-items:center;gap:var(--s2);font-size:var(--small);line-height:1.4;font-variant-numeric:tabular-nums}
+.state small{margin-left:auto;color:var(--dim);font-size:var(--small);text-align:right}
+footer .far{margin:var(--s2) 0 0;padding:0}
+.turn{display:flex;align-items:center;gap:var(--s2);min-height:var(--control)}
+.state~.turn{margin-top:var(--s3)}
+.turn span{min-width:5ch;color:var(--dim);font-size:var(--small);text-align:center;font-variant-numeric:tabular-nums}
+.turn>.button:not(.icon){margin-left:auto}
+.turn .icon{border-radius:50%}
+@media(max-width:600px){
+  .modal:has(.turn){width:100vw;height:80dvh}
+  .host{inset-inline:36px}
+  .lead{width:96px;height:96px}
+  .links{mask-image:radial-gradient(circle,transparent 54px,#000 76px)}
+  .angel>svg{width:34px}
+  .angel .light{top:6px;right:10px}
+}
+@media(prefers-reduced-motion:reduce){.links .working .run{stroke-dasharray:none;opacity:.5}.links .working .run,.lead.busy{animation:none}.lead.busy{opacity:1}}

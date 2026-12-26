@@ -11,7 +11,7 @@
 .models .row>span:first-child{flex:none}
 .models.own{gap:0;padding:0 var(--s3) 0 34px;font-size:var(--small)}
 .models.own~.button{margin-left:22px}
-.picks{display:flex;justify-content:flex-end;min-width:0;margin-right:calc(-1*var(--s2))}
+.row .picks{display:flex;justify-content:flex-end;min-width:0;margin-right:calc(-1*var(--s2))}
 .page hr{width:100%;margin:var(--s1) 0;border:0;border-top:1px solid var(--line)}
 
 .add,.add form{display:grid;gap:var(--s3)}

@@ -7,6 +7,7 @@
 .modal>header{display:flex;align-items:center;gap:var(--s2);flex:none;padding:var(--s3) var(--s3) var(--s3) var(--s4)}
 .modal>header h2{margin-right:auto}
 .modal>.body{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);padding:0 var(--s4) var(--s4);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--raised) transparent}
+.modal>footer{flex:none;padding:var(--s3) var(--s4);border-top:1px solid var(--line)}
 /* On a phone it comes up from the bottom, near the thumb. */
 @media(max-width:600px){
   .modal{width:100vw;max-height:88dvh;margin:auto 0 0;border-width:1px 0 0;border-radius:var(--rounder) var(--rounder) 0 0;transform:translateY(100%)}

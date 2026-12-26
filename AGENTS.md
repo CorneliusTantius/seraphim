@@ -33,7 +33,7 @@ What the main agent and the tasks are told is in the `prompts.ts` of `chat/` and
 
 Page, in `src/web/`, in the same way. All it takes from the server are types and a few lists:
 
-- `core/`: `chat/`, `settings/` (one file per tab), calling the API and polling; `modules.ts` says what a module can add
+- `core/`: `chat/`, `settings/` (one file per tab), calling the API and polling; `modules.ts` says what a module can add. A chat shows as text (`chat/Transcript.tsx`) or, with "Less text", as angels and cards (`Angels.tsx`, `Deck.tsx`)
 - `modules/`: `index.ts` is the list, with the tabs and pieces of `connections/`, `memory/` and `skills/`
 - `ui/`: shared parts that know nothing of the app. `styles/tokens.css` holds every colour, size and timing; buttons and fields build on it
 

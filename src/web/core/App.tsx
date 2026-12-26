@@ -16,6 +16,7 @@ export function App() {
   const spaces = usePolling<Workspace[]>("/api/workspaces", 60_000);
   const [picked, setPicked] = useState(() => localStorage.getItem("workspace") ?? ""); // each device may look at another one
   const workspace = !spaces.data || spaces.data.some((w) => w.path === picked) ? picked : (spaces.data[0]?.path ?? "");
+  const [quiet, setQuiet] = useState(() => localStorage.getItem("quiet") === "yes");
   const [open, setOpen] = useState<Tab>();
   const show = (tab?: Tab) => { setOpen(tab); void accounts.reload(); void spaces.reload(); };
 
@@ -25,8 +26,8 @@ export function App() {
 
   return (
     <>
-      {(spaces.data || spaces.error || picked) && <Chat key={workspace} workspace={workspace} workspaces={spaces.data ?? []} onSwitch={(path) => { localStorage.setItem("workspace", path); setPicked(path); }} connected={connected} onSettings={(tab) => show(tab ?? "General")} />}
-      {open && <Settings start={open} workspace={workspace} general={{ settings, connected, onPick: pick, onTasks: async (tasks) => { await api("/api/settings", { tasks }); await reload(); } }} accounts={accounts} onClose={() => show()} />}
+      {(spaces.data || spaces.error || picked) && <Chat key={workspace} quiet={quiet} workspace={workspace} workspaces={spaces.data ?? []} onSwitch={(path) => { localStorage.setItem("workspace", path); setPicked(path); }} connected={connected} onSettings={(tab) => show(tab ?? "General")} />}
+      {open && <Settings start={open} workspace={workspace} general={{ settings, connected, onPick: pick, onTasks: async (tasks) => { await api("/api/settings", { tasks }); await reload(); } }} accounts={accounts} appearance={{ quiet, onQuiet: (on) => { localStorage.setItem("quiet", on ? "yes" : ""); setQuiet(on); } }} onClose={() => show()} />}
     </>
   );
 }

@@ -1,5 +1,6 @@
 const shapes = {
   open: "m9 6 6 6-6 6",
+  back: "m15 6-6 6 6 6",
   plus: "M12 5v14M5 12h14",
   close: "m6 6 12 12M18 6 6 18",
   settings: "M4 8h9M19 8h1M4 16h1M11 16h9M16 5.5v5M8 13.5v5",
