@@ -110,6 +110,14 @@ async function show(msg = "") {
   if (msg) console.log(`\n${msg}`);
 }
 
+// `npm run cloudflare on|off`, for other programs such as Ophanim: no menu. Prints the address while it is open, or why it did not open.
+if (process.argv[2] === "cloudflare") {
+  const want = process.argv[3], problem = want === "on" ? (await links.c.address() ? "" : await links.c.open()) : want === "off" ? await links.c.close() : "";
+  if (want) await rememberLinks();
+  console.log(problem || await links.c.address());
+  process.exit(problem ? 1 : 0);
+}
+
 const running = () => (installed() ? !!svcPid() : !!serverPid());
 if (!running()) {
   const problem = wallProblem();

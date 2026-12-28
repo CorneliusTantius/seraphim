@@ -20,6 +20,7 @@
   "scripts": {
     "dev": "npm run build -- --watch=forever & node --watch src/server/index.ts",
     "start": "npm run build && node src/server/cli.ts",
+    "cloudflare": "node src/server/cli.ts cloudflare",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/web",
     "build": "esbuild app=src/web/main.tsx index=src/web/index.html logo=src/web/logo.svg --bundle --splitting --chunk-names=[name] --minify --format=esm --target=chrome120,safari17,firefox128 --loader:.html=copy --loader:.svg=copy --outdir=dist/web",
