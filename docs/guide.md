@@ -69,7 +69,7 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 - One task is one session. A follow-up on what a task did goes to the same agent, which remembers it, and gets a card under that request. Anything else is a new task. That also works after a restart of the server.
 - A task that needs no project gets an empty folder in `~/.seraphim/work`.
 - At most five run at once; change it in Settings > General. The next ones wait on their own card and start by themselves, and so does one that needs a folder another is changing. Restarting the server stops them all; the main agent then asks whether to go on.
-- Its agent has one tool, a shell, for everything: reading, editing, testing, git. It may use it in its workspace without asking. That includes files such as `.npmrc`, `.husky` and `.git`, so the wall is all that limits it. The rest of your home folder is closed to it: other projects, keys, logins and shell settings. It also does not get the passwords your shell may have set.
+- Its agent has one tool, a shell, for everything: reading, editing, testing, git. It may use it in its workspace without asking. That includes files such as `.npmrc`, `.husky` and `.git`, so the wall is all that limits it. The rest of your home folder is closed to it: other projects, keys, logins and shell settings. It also does not get the passwords your shell may have set. What npm, Go, Bun, pip and the like download is kept for the next task in that workspace.
 - The Coder is told to write as little as does the whole job: nothing nobody asked for, first what the project already has, and never less checking of input, security or accessibility. That comes from [Ponytail](https://github.com/DietrichGebert/ponytail).
 - The main agent and the Writer are told to write like a person: straight to the point, plain words, no sales talk or stock AI phrases. That comes from [Humanizer](https://github.com/blader/humanizer).
 - Outside its workspace it can also read the skills it may use, but not change them.
@@ -160,7 +160,7 @@ Everything is in `~/.seraphim`, and there are no environment variables to set. T
 - `memory.db`: what it remembers
 - `profiles.json`: what is different about the agents of each workspace, with their scores
 - `skills/`: a folder for each workspace and one for the shared ones, with the skills in them
-- `walls/`: made by itself, what keeps tasks in their workspace
+- `walls/`: made by itself, what keeps tasks in their workspace, and what they downloaded. When nothing is running you can delete it to free room
 - `claude/` (`claude-console/` when installed that way), `pi/`: each provider's own login, settings and sessions, apart from any Claude Code or pi you use yourself
 - `sync.key`, `sync.json`: the key of the copy on GitHub, and when it was made
 - `seraphim.log`, `seraphim.pid`: the server

@@ -39,6 +39,7 @@
 .log summary svg{flex:none;transition:rotate var(--fast) var(--ease)}
 .log summary .light{margin:0 5px}
 .log [open]>summary svg{rotate:90deg}
+.log summary small{flex:none;margin-left:auto}
 .log summary code{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .log :is(summary code,details pre){font:var(--small)/1.5 ui-monospace,monospace}
 .log details pre{max-height:40dvh;margin:0 0 var(--s2);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--round);background:var(--bg);overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--raised) transparent}

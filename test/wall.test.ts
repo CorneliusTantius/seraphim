@@ -54,3 +54,12 @@ test("the area is the innermost workspace around a folder, or the folder itself 
   assert.equal(areaOf(join(area, "own/deep")), join(area, "own"));
   assert.deepEqual([areaOf(folder), areaOf(join(home, "loose"))], [area, join(home, "loose")]);
 });
+
+test("what one command downloads is there for the next, in this workspace only", { skip }, async () => {
+  const other = join(home, "other"), last = async (command: string, at = area) => (await promisify(execFile)(walledShell(at), [command], { cwd: at, env: taskEnv })).stdout.trim();
+  mkdirSync(other); addWorkspace({ path: other });
+  await last("echo a > ~/.npm/x; mkdir -p ~/go/pkg/mod && echo b > ~/go/pkg/mod/x; echo c > ~/loose");
+  assert.equal(await last("cat ~/.npm/x ~/go/pkg/mod/x"), "a\nb");
+  await assert.rejects(last("cat ~/.npm/x", other), closed);
+  if (process.platform === "linux") await assert.rejects(last("cat ~/loose"), closed);
+});

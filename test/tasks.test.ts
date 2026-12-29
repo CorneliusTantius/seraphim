@@ -167,7 +167,8 @@ test("the person can follow what a task is doing, each output under its own comm
     for (let i = 0; i < 100; i++) setup.onStep(`$ ${i}`, `${i}`);
   } });
   const id = await begin("follow"), read = (workspace = project) => tasks.readSteps({ id: `${id}`, workspace }); await new Promise((r) => setTimeout(r, 100));
-  assert.deepEqual(read(), { goal: "follow", earlier: 0, steps: [{ said: "First I look." }, { ran: "ls", call: "a" }, { ran: "pwd", call: "b", out: "$ here" }, { said: "Then more." }] });
+  const [, ls, pwd] = read().steps as { at: number; took?: number }[]; assert.ok(ls.at && ls.took === undefined && pwd.took! >= 0);
+  assert.deepEqual(read(), { goal: "follow", earlier: 0, steps: [{ said: "First I look." }, { ran: "ls", call: "a", at: ls.at }, { ran: "pwd", call: "b", at: pwd.at, out: "$ here", took: pwd.took }, { said: "Then more." }] });
   assert.throws(() => read("/other"), /Unknown task/);
   go(); await ended(id); providers.one.open = open;
   assert.deepEqual([read().steps.length, read().earlier], [100, 4]);

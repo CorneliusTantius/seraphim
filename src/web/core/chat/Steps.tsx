@@ -3,7 +3,11 @@ import type { Steps as Read } from "../../../server/core/tasks/types";
 import { Icon } from "../../ui/icon/Icon";
 import { Markdown } from "../../ui/markdown/Markdown";
 import { usePolling } from "../usePolling";
+import { long } from "./Card";
 import { Request } from "./Message";
+
+/** How long a command took, or has been running. Only a slow one says so. */
+const lately = (s: { at: number; out?: string; took?: number }) => s.took ?? Date.now() - s.at;
 
 /** What the agent of a task is doing, to look at only. It follows along, unless the reader scrolled up or opened something. */
 export function Steps({ id, workspace }: { id: number; workspace: string }) {
@@ -18,7 +22,7 @@ export function Steps({ id, workspace }: { id: number; workspace: string }) {
       {!!data?.earlier && <p class="by">{data.earlier} earlier steps are left out</p>}
       {data?.steps.map((s, i) => "said" in s ? <Markdown key={data.earlier + i} text={s.said} /> : (
         <details key={data.earlier + i} onToggle={note}>
-          <summary>{s.out === undefined ? <i class="light running" role="img" aria-label="Running" /> : <Icon name="open" />}<code>{s.ran}</code></summary>
+          <summary>{s.out === undefined ? <i class="light running" role="img" aria-label="Running" /> : <Icon name="open" />}<code>{s.ran}</code>{lately(s) >= 10_000 && <small>{long(lately(s))}</small>}</summary>
           <pre tabIndex={0}>{s.ran}</pre>
           {s.out !== undefined && <pre tabIndex={0}>{s.out.trim() || "It printed nothing"}</pre>}
         </details>

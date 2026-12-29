@@ -55,8 +55,8 @@ function guideOf(place: string, area: string) {
 /** Its own word on how far it is stays out: the dots say that. */
 function noteStep(log: Step[], step: string, call?: string) {
   const ran = call && log.find((s) => "ran" in s && s.call === call);
-  if (ran && "ran" in ran) ran.out = step; // looked for first: what comes out may start with a $ as well
-  else if (step.startsWith("$ ") && !step.startsWith("$ progress {")) log.push({ ran: step.slice(2), call });
+  if (ran && "ran" in ran) { ran.out = step; ran.took = Date.now() - ran.at; } // looked for first: what comes out may start with a $ as well
+  else if (step.startsWith("$ ") && !step.startsWith("$ progress {")) log.push({ ran: step.slice(2), call, at: Date.now() });
 }
 
 /** Lets the agent of a task say how far it is. */

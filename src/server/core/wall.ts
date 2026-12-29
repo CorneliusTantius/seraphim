@@ -5,7 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join, relative } from "node:path";
 import { APP } from "./app.ts";
 import { DATA_DIR, PACKAGED, START } from "./paths.ts";
-import { within } from "./workspaces/index.ts";
+import { isWorkspace, within } from "./workspaces/index.ts";
 
 // A task sees its workspace and the system's programs. The rest of the home folder, with its other logins, keys and projects, is hidden from it.
 const HOME = realpathSync(homedir());
@@ -23,8 +23,14 @@ export const walled = (area: string, reads: string[], command: string[]) => ["en
 /** What leads around the wall: the services of the desktop, and in WSL the drives of Windows and the socket that starts its programs. */
 const ways = () => ["/run/user", "/run/WSL", ...(existsSync("/run/WSL") ? readdirSync("/mnt").filter((name) => name.length === 1).map((name) => `/mnt/${name}`) : [])].filter((p) => existsSync(p));
 
+/** Where npm, pnpm, Yarn, Bun, Go, pip, uv, Rust, Gradle, Maven and test browsers keep what they download. Only these outlast a command, and not the whole home folder: a link a task leaves in there could lead a later mount astray. */
+const DOWNLOADS = [".npm", ".local/share/pnpm/store", ".cache/pnpm", ".cache/yarn", ".cache/node", ".bun/install/cache", "go/pkg", ".cache/go-build", ".cache/pip", ".cache/uv", ".cargo/registry", ".cargo/git", ".gradle/caches", ".m2/repository", ".cache/ms-playwright", ".cache/puppeteer"];
+
+/** Each command gets an empty home folder, so without this every one would download everything again. Each workspace has its own; a folder made for one task has none. shortcut: never cleaned up, so it grows; clear it by age once that takes too much room. */
+const kept = (area: string) => (isWorkspace(area) ? DOWNLOADS : []).flatMap((p) => { const from = join(`${wallOf(area)}.home`, p); mkdirSync(from, { recursive: true }); return ["--bind", from, join(HOME, p)]; });
+
 const onLinux = (area: string, reads: string[]) => ["bwrap", "--die-with-parent", "--unshare-pid", "--unshare-ipc",
-  "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", tmpdir(), tmpdir(), ...[HOME, ...ways()].flatMap((p) => ["--tmpfs", p]),
+  "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", tmpdir(), tmpdir(), ...[HOME, ...ways()].flatMap((p) => ["--tmpfs", p]), ...kept(area),
   ...[...NEEDED, ...reads].flatMap((p) => ["--ro-bind-try", p, p]), "--bind", area, area, "--"];
 
 const wallOf = (area: string) => join(DATA_DIR, "walls", createHash("sha256").update(area).digest("hex").slice(0, 16));

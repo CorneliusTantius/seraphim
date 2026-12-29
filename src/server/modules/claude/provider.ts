@@ -17,10 +17,11 @@ const ownTools = (tools: Tool[]): Options["mcpServers"] => ({ [APP.id]: createSd
   tool(name, description, Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.optional ? z.string().optional().describe(f.about) : z.string().describe(f.about)])),
     async (values) => ({ content: [{ type: "text", text: await run(values as Record<string, string | undefined>) }] }))) }) });
 
-/** A task gets no background commands: the SDK waits for them, so one left-over dev server would keep it from ever being done. */
+/** A task gets no background commands: the SDK waits for them, so one left-over dev server would keep it from ever being done. A command may take five minutes unless the agent says otherwise: the usual two cut off clones and pushes on a slow line, which then start over. */
 const optionsFor = (setup: Setup): Options => setup.tools === "coding"
   ? { ...plain, cwd: setup.folder, additionalDirectories: [setup.area], tools: ["Bash"],
-      env: { ...taskEnv, CLAUDE_CONFIG_DIR: claudeEnv.CLAUDE_CONFIG_DIR, CLAUDE_CODE_SHELL_PREFIX: walledShell(setup.area, setup.reads), CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" },
+      env: { ...taskEnv, CLAUDE_CONFIG_DIR: claudeEnv.CLAUDE_CONFIG_DIR, CLAUDE_CODE_SHELL_PREFIX: walledShell(setup.area, setup.reads), CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+        BASH_DEFAULT_TIMEOUT_MS: "300000" },
       permissionMode: "bypassPermissions", allowDangerouslySkipPermissions: true, // or it refuses files such as .npmrc and .husky, with nobody there to approve; the wall is what limits a task
       ...(setup.also.length ? { mcpServers: ownTools(setup.also) } : {}),
       systemPrompt: { type: "preset", preset: "claude_code", append: setup.instructions },

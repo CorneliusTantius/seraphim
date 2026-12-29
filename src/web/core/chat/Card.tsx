@@ -4,8 +4,9 @@ import { Icon } from "../../ui/icon/Icon";
 import { isOn } from "./cards";
 
 const words = { waiting: "Waiting", running: "Working", done: "Done", failed: "Failed", stopped: "Stopped" };
+export const long = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`; };
 /** Nothing for one that a restart cut off: nobody saw when it ended. */
-const lasted = ({ startedAt, endedAt, state }: TaskCard) => { if (state === "waiting" || (!endedAt && state !== "running")) return ""; const s = Math.max(0, Math.round(((endedAt ?? Date.now()) - startedAt) / 1000)); return ` · ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`}`; };
+const lasted = ({ startedAt, endedAt, state }: TaskCard) => (state === "waiting" || (!endedAt && state !== "running") ? "" : ` · ${long((endedAt ?? Date.now()) - startedAt)}`);
 
 /** How a task goes, in a word or two. */
 export const how = (task: TaskCard) => `${words[task.state]}${lasted(task)}`;
