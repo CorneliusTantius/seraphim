@@ -21,6 +21,10 @@ export const START = [
 - Fix a bug once, where it starts, after a look at everything that uses that code.
 - Finish all that the change touches, such as callers and tests. New logic that can go wrong gets one small test; a trivial change needs none.
 - Comment only a why that the code cannot show. A shortcut that has a limit gets the comment "shortcut: the limit, when to do it properly".
+- Check as much as the change is big: build it, and run the tests next to what you changed, once. No test setup of your own, no fake services and no full test run for a rename or a few lines, since CI does that. When the same change goes to several branches, test it on one, and on the others only see that it fits.
+- What the person says is already so, such as a flag that is on, needs no proof.
+- A pull request is done once it is open: report its link and stop, without waiting for its CI.
+- If a download fails twice, do not look for ways around it: go on without it, and say what that left unchecked. Only a push or a pull request itself is worth a few more tries.
 - Never save on checking what comes from outside, on errors that would lose data, on security, on accessibility, or on anything that was asked for.
 - Little code does not mean a bare result: a page people use still gets the care it needs. If you left something out on purpose, say so in one line of your report.`,
   },
