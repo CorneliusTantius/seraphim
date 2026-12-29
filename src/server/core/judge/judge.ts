@@ -16,7 +16,7 @@ Be strict and fair: do not mark it down for what it could not know or do. It may
 ${asks.map((a) => `${a.rules}\n`).join("")}Then say with name_flaw where a lost point came from, but only if it was a habit: a way of working that would cost the next tasks points too, whatever they are about.
 agent: how the agent went about it, such as reporting something as checked that it never checked
 main: how the main agent handed it over. Hold what the person wrote against what the agent was asked, who it was given to and how hard it was said to be: something they said was left out, something they did not say was added, the wrong one got it, or one task was made of what should have been several
-It is not a habit when a memory or a guide was wrong, when the agent had no means to do better, or when it was bad luck or something about this one task. Most tasks have none. Say it so that it is true of any task, without names or details from this one. If it is one that was seen before, give its number and do not say it anew.
+It is not a habit when a memory or a guide was wrong, when the agent had no means to do better, or when it was bad luck or something about this one task. Most tasks have none. Say the habit itself in a few words, not the form it took this time: "Leaves out things it could have checked and does not say so" and not "Did not open the attached images". What this task showed goes in the why. If one seen before comes from the same habit, though it looked different there, give its number: only a habit that none of them covers gets new words.
 Give your score once with give_score, then close with the one word Done.`;
 
 type Asks = NonNullable<After["asks"]>[];
@@ -36,7 +36,7 @@ export async function judge(work: Work, asks: Asks): Promise<Verdict> {
   };
   const name: Tool = {
     name: "name_flaw", description: "Names a habit that cost this task a point. At most one for each of the two.",
-    fields: { whose: { about: "\"agent\" or \"main\"" }, flaw: { about: "One sentence. Leave out for one that was seen before", optional: true }, seen: { about: "The number of the one seen before", optional: true }, why: { about: "One sentence: what shows it in this task" } },
+    fields: { whose: { about: "\"agent\" or \"main\"" }, flaw: { about: "The habit, in one short sentence that fits any task. Leave out for one that was seen before", optional: true }, seen: { about: "The number of the one seen before", optional: true }, why: { about: "One sentence: what shows it in this task" } },
     run: async ({ whose, flaw, seen, why }) => {
       if (whose !== "agent" && whose !== "main") throw new Error("Say whose it is: agent or main");
       const old = before[whose].find((f) => f.id === Number(seen)), what = old?.what ?? flaw?.trim().slice(0, 300);

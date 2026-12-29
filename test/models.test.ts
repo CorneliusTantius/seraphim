@@ -87,6 +87,13 @@ test("a workspace follows the main settings, but for what it has of its own", as
   await assert.rejects(saveSettings({ model: "", thinking: "" }), { name: "Error" }); // the main default cannot be taken away
 });
 
+test("a follow-up hears what the judge said of the round before, unless all was well", async () => {
+  const judged = async (id: number) => { while (!readTasks().find((t) => t.id === id)!.rounds.at(-1)!.verdict) await new Promise((r) => setTimeout(r, 5)); }, told = () => sent.findLast((s) => s.who === "task")!.text;
+  scores = ["4", "5"]; const id = await begin({ level: "hard" }); await ended(id); await judged(id); assert.equal(told(), "look");
+  await more(id, { only_reads: "yes" }); assert.match(told(), /^more\n\nA judge said of your work before this: Half is missing\n[^]*change no files\.$/);
+  await judged(id); await more(id); assert.equal(told(), "more");
+});
+
 test("a model picked in a chat is for that chat only, until a new one", async () => {
   const at = { workspace: project }, other = { workspace: join(home, "other") }, before = readSettings();
   const said = async () => { while (readChat(at).live.length) await new Promise((r) => setTimeout(r, 2)); return sent.findLast((s) => s.who === "lead")!.model; };
@@ -109,6 +116,7 @@ test("when the judge is not content, the model of the next level goes on, once",
   const task = await rounds({ level: "easy" }, ["3", "2", "1"]);
   assert.deepEqual(task.rounds.map((r) => [r.model, r.level, r.verdict?.score]), [["one/small", "easy", 3], ["one/big", "medium", 2]]);
   assert.match(task.rounds[1].goal, /3 of 5: Half is missing/); assert.equal(task.rounds[1].title, "Put right: t");
+  assert.equal(sent.findLast((s) => s.who === "task")!.text.split("Half is missing").length, 2); // said once
   assert.match(sent.findLast((s) => s.who === "crew" && s.text.includes("How well did it do"))!.text, /as medium\. A weaker model did/);
   for (const [values, given] of [[{ level: "easy" }, ["4"]], [{ level: "medium" }, ["3"]], [{ level: "hard" }, ["1"]], [{ level: "easy", model: "one/small", named: "yes" }, ["1"]]] as const) assert.equal((await rounds(values, [...given])).rounds.length, 1);
   scores = ["1"]; await more(task.id); await new Promise((r) => setTimeout(r, 80)); assert.equal(readTasks().find((t) => t.id === task.id)!.rounds.length, 3); // a follow-up of the person's

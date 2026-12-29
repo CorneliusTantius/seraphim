@@ -128,6 +128,13 @@ function work(task: Task, agent: Agent, choice: Choice, goal: string, reads: boo
   told(task); startWaiting(); save();
 }
 
+/** What the judge had to say of the round before, or its agent would never hear of a mistake and carry it on. */
+function remarkOn({ rounds }: Task, round: Round) {
+  const last = rounds[rounds.indexOf(round) - 1]?.verdict;
+  return last && last.score < 5 && !round.goal.includes(last.why) && `A judge said of your work before this: ${last.why}
+See for yourself whether that is so, and do not carry a mistake on. If putting it right is not part of this request, only say in your report that it is still open.`;
+}
+
 /** One round, from its first word to its end, whichever that is. `main` is the main agent that asked for it, as it was then. */
 async function run(task: Task, agent: Agent, round: Round, stop: AbortSignal, main: By, make?: Make) {
   const { log, parts, workspace } = agent;
@@ -138,7 +145,7 @@ async function run(task: Task, agent: Agent, round: Round, stop: AbortSignal, ma
   };
   try {
     round.version = PACKAGED ? JSON.parse(readFileSync(join(SOURCE, "package.json"), "utf8")).version : await promisify(execFile)("git", ["-C", SOURCE, "describe", "--always", "--dirty"]).then((r) => r.stdout.trim(), () => "");
-    const text = round.reads ? `${round.goal}\n\nThis request is only for looking: change no files.` : round.goal;
+    const text = [round.goal, !make && remarkOn(task, round), round.reads && "This request is only for looking: change no files."].filter(Boolean).join("\n\n");
     if (!stop.aborted) await agent.conversation.send(parts.addTo(text), split(round.model).id, round.thinking, onText, stop);
     if (make && !stop.aborted) round.report = await make(round.report, { picked: { model: round.model, thinking: round.thinking }, workspace, stop, onUse: (used) => addUsed(round, "builder", used) });
     task.state = stop.aborted ? "stopped" : "done";
