@@ -31,6 +31,16 @@ test("nothing else of the home folder, nor the shell's passwords, but the GitHub
   const late = await promisify(execFile)(walledShell(area), ["env; cat /proc/*/environ || true"], { cwd: folder, env: { ...taskEnv, FROM_BASHRC: "secret" } }); assert.doesNotMatch(late.stdout, /secret/); assert.match(late.stdout, /^PATH=/m);
 });
 
+test("the login of lark-cli comes along and can be renewed, once there is one", { skip }, async () => {
+  const kept = join(home, ".local/share/lark-cli"), look = "cat ~/.lark-cli/config.json ~/.local/share/lark-cli/token";
+  await assert.rejects(sh(look), closed); // nothing there yet
+  for (const d of [join(home, ".lark-cli"), kept]) mkdirSync(d, { recursive: true });
+  writeFileSync(join(home, ".lark-cli/config.json"), "app\n"); writeFileSync(join(kept, "token"), "old"); writeFileSync(join(kept, "../other"), "secret");
+  assert.equal(await sh(look), "app\nold");
+  await sh("cd ~/.local/share/lark-cli; echo new > t; mv t token"); assert.equal(readFileSync(join(kept, "token"), "utf8"), "new\n");
+  await assert.rejects(sh("cat ~/.local/share/other"), closed);
+});
+
 test("a folder it may only look into can be read, not changed", { skip }, async () => {
   const guides = join(home, "guides"), run = async (command: string) => (await promisify(execFile)(walledShell(area, [guides, join(home, "not-there")]), [command], { cwd: folder, env: taskEnv })).stdout.trim();
   mkdirSync(guides); writeFileSync(join(guides, "SKILL.md"), "how");

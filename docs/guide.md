@@ -48,7 +48,7 @@ A workspace is a folder you list in Settings > Workspaces: one repo, or a folder
 
 ### Terminal
 
-The `>_` button at the top opens a terminal in the workspace, on your phone too. Closing it leaves what runs there running, until you type `exit` or Seraphim stops. It is behind the same wall as the tasks: it sees the workspace and your GitHub login, not the rest of your home folder, and `sudo` does not work. Tasks can read what is on it, so do not type passwords there.
+The `>_` button at the top opens a terminal in the workspace, on your phone too. Closing it leaves what runs there running, until you type `exit` or Seraphim stops. It is behind the same wall as the tasks: it sees the workspace and your GitHub and `lark-cli` logins, not the rest of your home folder, and `sudo` does not work. Tasks can read what is on it, so do not type passwords there.
 
 ## Answers
 
@@ -72,7 +72,7 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 - If the judge gives an easy task 3 of 5 or less, or a medium one 2 or less, the model you set for the next level goes on with it in the same session, on a card of its own that starts with "Put right". That happens once for each task, and not after a follow-up of yours or when you named the model.
 - A task that needs no project gets an empty folder in `~/.seraphim/work`.
 - At most five run at once; change it in Settings > General. The next ones wait on their own card and start by themselves, and so does one that needs a folder another is changing. Restarting the server stops them all; the main agent then asks whether to go on.
-- Its agent has one tool, a shell, for everything: reading, editing, testing, git. It may use it in its workspace without asking. That includes files such as `.npmrc`, `.husky` and `.git`, so the wall is all that limits it. The rest of your home folder is closed to it: other projects, keys, logins and shell settings. It also does not get the passwords your shell may have set. What npm, Go, Bun, pip and the like download is kept for the next task in that workspace.
+- Its agent has one tool, a shell, for everything: reading, editing, testing, git. It may use it in its workspace without asking. That includes files such as `.npmrc`, `.husky` and `.git`, so the wall is all that limits it. The rest of your home folder is closed to it: other projects, keys, logins and shell settings. Only your GitHub login and that of `lark-cli` come along, so in every workspace a task can act as you on both; it is told to send, change or delete something there only if you asked for it. It also does not get the passwords your shell may have set. What npm, Go, Bun, pip and the like download is kept for the next task in that workspace.
 - The Coder is told to write as little as does the whole job: nothing nobody asked for, first what the project already has, and never less checking of input, security or accessibility. That comes from [Ponytail](https://github.com/DietrichGebert/ponytail).
 - The main agent and the Writer are told to write like a person: straight to the point, plain words, no sales talk or stock AI phrases. That comes from [Humanizer](https://github.com/blader/humanizer).
 - Outside its workspace it can also read the skills it may use, but not change them.

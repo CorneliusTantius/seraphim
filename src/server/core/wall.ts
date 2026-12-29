@@ -13,6 +13,8 @@ const HOME = realpathSync(homedir());
 /** What a task still needs from there to run anything: the folders on the PATH, npm, Rust, the name for git commits, and the GitHub login to push with. */
 const NEEDED = [...(process.env.PATH ?? "").split(delimiter), join(dirname(process.execPath), "../lib/node_modules"), join(HOME, ".rustup"), join(HOME, ".gitconfig"), join(HOME, ".config/gh/hosts.yml")]
   .filter((p) => p !== HOME && within(p, HOME));
+/** Where lark-cli keeps the person's Lark login. It renews that every few hours, so these can be written to as well. */
+const LOGINS = [join(HOME, ".lark-cli"), join(HOME, ".local/share/lark-cli")];
 
 /** The shell this app was started from may hold passwords, so only what programs need goes on. */
 export const taskEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(PATH|HOME|USER|LOGNAME|SHELL|LANG|LC_\w+|TERM|TZ|TMPDIR|NODE_EXTRA_CA_CERTS|(https?|all|no)_proxy)$/i.test(k)));
@@ -31,7 +33,7 @@ const kept = (area: string) => (isWorkspace(area) ? DOWNLOADS : []).flatMap((p) 
 
 const onLinux = (area: string, reads: string[]) => ["bwrap", "--die-with-parent", "--unshare-pid", "--unshare-ipc",
   "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", tmpdir(), tmpdir(), ...[HOME, ...ways()].flatMap((p) => ["--tmpfs", p]), ...kept(area),
-  ...[...NEEDED, ...reads].flatMap((p) => ["--ro-bind-try", p, p]), "--bind", area, area, "--"];
+  ...[...NEEDED, ...reads].flatMap((p) => ["--ro-bind-try", p, p]), ...LOGINS.flatMap((p) => ["--bind-try", p, p]), "--bind", area, area, "--"];
 
 const wallOf = (area: string) => join(DATA_DIR, "walls", createHash("sha256").update(area).digest("hex").slice(0, 16));
 
@@ -39,7 +41,7 @@ const wallOf = (area: string) => join(DATA_DIR, "walls", createHash("sha256").up
 function onMac(area: string, reads: string[]) {
   const home = `${wallOf(area)}.home`, paths = (all: string[]) => all.map((p) => `(subpath ${JSON.stringify(p)})`).join(" ");
   mkdirSync(home, { recursive: true });
-  for (const p of [area, ...NEEDED]) {
+  for (const p of [area, ...NEEDED, ...LOGINS]) {
     const link = join(home, relative(HOME, p));
     if (!within(p, HOME) || !existsSync(p) || existsSync(link)) continue;
     mkdirSync(dirname(link), { recursive: true }); symlinkSync(p, link);
@@ -50,7 +52,7 @@ function onMac(area: string, reads: string[]) {
 (deny file-write*) (allow file-write* ${paths(["/dev", "/private/tmp", realpathSync(tmpdir())])})
 (deny file-read* file-write* ${paths([HOME])}) (allow file-read-metadata ${paths([HOME])})
 (allow file-read* ${paths([...NEEDED, ...reads])})
-(allow file-read* file-write* ${paths([area, home])})`];
+(allow file-read* file-write* ${paths([area, home, ...LOGINS])})`];
 }
 
 /** Why tasks could not run anything on this computer, and what to do about it. Tries the real thing, since bwrap may be there but blocked. */
