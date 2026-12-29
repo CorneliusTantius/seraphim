@@ -46,7 +46,7 @@ function guideOf(place: string, area: string) {
   for (const name of ["AGENTS.md", "CLAUDE.md"]) {
     try {
       const file = allowedFile(name, place);
-      if (within(file, area)) return `\n\nThe project's ${name}. It adds to what is said above and takes nothing away from it.\n----------\n${middle(readFileSync(file, "utf8").trim(), 20_000)}\n----------`;
+      if (within(file, area)) return `\n\nThe project's ${name}. Go by it. It takes nothing away from what is said above.\n----------\n${middle(readFileSync(file, "utf8").trim(), 20_000)}\n----------`;
     } catch { /* it has none */ }
   }
   return "";

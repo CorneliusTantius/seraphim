@@ -10,7 +10,7 @@ import type { Skill } from "./types.ts";
 /** The only one that writes skills. */
 const RULES = `You are the skill builder: you write the guides that other agents work by. You do no other work, and nobody answers questions.
 A skill is how to do one kind of work, for an agent that has never done it and gets another case of it. Single facts are not your job: a librarian keeps those as memories, and every agent is given them.
-A guide has: when to use it, the steps in order with the exact commands, how to check the result, and what goes wrong and how to avoid it. Name files worth copying or looking at with their full path. Keep it short: leave out what any good agent does anyway, and what was only true that one time. No passwords, keys or tokens.
+It is there so that a light and cheap model does as well as a strong one. So settle beforehand whatever can be settled, and give the steps in order: one thing each, with the exact command, what it should show, and what to do if it does not. Then how to check the result, and what goes wrong and how to avoid it. Name files worth copying or looking at with their full path. Keep it short: leave out what was only true that one time. No passwords, keys or tokens.
 The description says when to use it, in the words the person would ask with, since that is all an agent sees before it opens it.
 Write for a reader who never saw another version: say what to do, never what was changed.
 Close with one short sentence: what you did.`;
@@ -41,7 +41,20 @@ ${draft}
   return did.join("\n");
 }
 
-/** After a task that worked by `skills` and did not go as well as it could. shortcut: two tasks that end together may each write the same skill, and the later one wins; let them queue once that happens. */
+const MOST = 12;
+/** After a task that went well without a skill, and whose `kind` the judge expects again. shortcut: no more by itself once a workspace has `MOST`, since every task is given the list; drop those nobody uses once that is reached. */
+export async function writeSkill(work: Work, kind: string) {
+  const there = skillsOf(work.workspace);
+  if (there.length >= MOST) return;
+  const [save, read] = toolsFor(work.workspace, []), { where: _, replaces: __, ...fields } = save.fields;
+  await ask({ rules: RULES, ...aboutWork(work, "builder"), tools: [read, { ...save, fields, run: async ({ name, description, guide }) => {
+    if (there.some((s) => s.name === name?.trim())) throw new Error("There is one of that name. Leave it as it is.");
+    return save.run({ name, description, guide });
+  } }], prompt: `Another agent did a task well, and a judge expects this kind of work again: ${kind}. Save one skill for it, about the kind and not this one case. Save nothing if one of these is for it already, or if the record does not show how it is done.
+Skills there are:\n${listSkills(work.workspace)}\n${record(work)}` });
+}
+
+/** After a task that worked by `skills` and did not go as well as it could. */
 export async function improveSkills(work: Work, { score, why, flaws }: Verdict, skills: Skill[]) {
   const changed = new Set<string | undefined>(), change: Tool = {
     name: "change_skill", description: "Replaces one passage of a guide with a better one. Once for each skill, so pick what matters most.",
@@ -56,6 +69,6 @@ Find out whether a skill is to blame: it was wrong, unclear, or left out somethi
 ${record(work)}
 ${skills.map((s) => { const now = average(s, true), then = average(s, false), old = now !== undefined && then !== undefined && now < then && guideBefore(s); return `
 Skill ${s.name}: ${s.description}
-Scores, oldest first: ${s.scores.map((x) => `${x.score}${x.version === s.version ? "" : " (an earlier version)"}`).join(", ")}
+Scores, oldest first: ${s.scores.map((x) => `${x.score}${x.version === s.version ? "" : " (an earlier version)"}${x.model ? ` on ${x.model}` : ""}`).join(", ")}
 ${s.text}${old ? `\n\nIt has done worse since it was last changed. If the change is to blame, take it back. The version before:\n${old}` : ""}`; }).join("\n")}` });
 }

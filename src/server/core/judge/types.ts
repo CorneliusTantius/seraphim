@@ -6,5 +6,5 @@ export type Work = { id: number; title: string; folder?: string; rounds: Round[]
 export type By = Pick<Profile, "name" | "version">;
 /** From 1 to 5, and the habits that cost points. */
 export type Verdict = { score: number; why: string; flaws: { agent?: Named; main?: Named } };
-/** What the judge gave a task that worked by one `version` of something. */
-export type Score = { task: number; version: string; score: number; why: string };
+/** What the judge gave a task that worked by one `version` of something, on one `model`. Those from before it was noted have none. */
+export type Score = { task: number; version: string; model?: string; score: number; why: string };

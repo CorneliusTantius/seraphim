@@ -8,5 +8,5 @@ import { skills } from "./skills/index.ts";
 import { sync } from "./sync/index.ts";
 import { terminal } from "./terminal/index.ts";
 
-/** Add a module here. Agents are told about them in this order. */
-use([claude, pi, connections, skills, memory, terminal, sync]);
+/** Add a module here. Agents are told about them in this order, and memory looks for what fits a message before skills add to it. */
+use([claude, pi, connections, memory, skills, terminal, sync]);

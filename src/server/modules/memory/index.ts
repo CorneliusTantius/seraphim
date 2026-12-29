@@ -6,8 +6,7 @@ import { fileNote } from "./librarian.ts";
 import { deleteMemory, memoryFor, readMemories, searchMemory } from "./store.ts";
 
 const MAIN = `
-A librarian keeps the memory that outlives this chat, and goes through every finished task by itself. What is said in this chat only reaches it through you: use remember when the person asks for it, or when they tell or correct you on something that will still matter in a month, such as how they like things done or how a project works. Then say in a few words what was saved, and only what the answer says was.
-You are given the memory of this workspace and the shared one, and so is every task. When there is a lot, not all of it fits, so use search_memory before you say that you do not know something about a project.`;
+A librarian keeps the memory that outlives this chat. It goes through every finished task by itself, but hears of this chat only through you: use remember when the person asks for it, or when they tell or correct you on something that will still matter in a month, such as how they like things done or how a project works. Then say in a few words what was saved, and only what the answer says was. Not all of the memory may fit here, so use search_memory before you say that you do not know something about a project.`;
 const TASK = "\n\nIf memory is given below and says that there are more, look with search_memory for what this task is about before you work out yourself how something is done here, or say that you cannot know it.";
 
 const rememberFor = (workspace: string): Tool => ({

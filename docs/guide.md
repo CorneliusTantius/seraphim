@@ -67,6 +67,7 @@ Each chat is with one main agent. It has no files or commands of its own; it ans
 - It starts out knowing the `AGENTS.md` of that folder, or else its `CLAUDE.md`, and is told to read that of any other repo it changes.
 - Tasks that only look can share a folder. One that changes files has it to itself. Different repos can go on at once. A new project gets a new folder in a workspace, so several can be built side by side.
 - One task is one session. A follow-up on what a task did goes to the same agent, which remembers it, and gets a card under that request. Anything else is a new task. That also works after a restart of the server.
+- If the judge gives an easy task 3 of 5 or less, or a medium one 2 or less, the model you set for the next level goes on with it in the same session, on a card of its own that starts with "Put right". That happens once for each task, and not after a follow-up of yours or when you named the model.
 - A task that needs no project gets an empty folder in `~/.seraphim/work`.
 - At most five run at once; change it in Settings > General. The next ones wait on their own card and start by themselves, and so does one that needs a folder another is changing. Restarting the server stops them all; the main agent then asks whether to go on.
 - Its agent has one tool, a shell, for everything: reading, editing, testing, git. It may use it in its workspace without asking. That includes files such as `.npmrc`, `.husky` and `.git`, so the wall is all that limits it. The rest of your home folder is closed to it: other projects, keys, logins and shell settings. It also does not get the passwords your shell may have set. What npm, Go, Bun, pip and the like download is kept for the next task in that workspace.
@@ -100,11 +101,13 @@ Seraphim keeps lasting facts in a small SQLite database. Read or delete them in 
 
 A skill is a guide for one kind of work, so that the next time does not start from zero. Read or delete them in Settings > Skills.
 
-- Say "make this a skill" about a finished task. Its agent writes down how it did the work, and the skill builder makes a guide of it. You can also just explain how something is done, or say what to change.
+- They get written by themselves: when a task went well without one and the judge expects that kind of work again, the skill builder writes a guide from what was done. Not after easy tasks, which a light model can do already, and not once a workspace has 12.
+- Or say "make this a skill" about a finished task. Its agent writes down how it did the work, and the skill builder makes a guide of it. You can also just explain how something is done, or say what to change.
+- A skill is there so that a cheaper model can do the next one. The main agent is told which level to try: one below the lightest that went well with it, and above one that failed. After a change to the guide, the one that failed gets one more try.
 - Each belongs to one workspace, or is shared if you say so. A task sees the names and descriptions of those it may use, and opens one only when it fits.
 - After every task a judge scores the work from 1 to 5. It sees what you asked for, what was run and the report, but not the skill, and cannot change anything. It does not open the files itself. Correcting a task in a follow-up lowers its score.
 - Below 5 the builder looks whether the skill is to blame, and if so puts one passage of it right. It only does that for skills of that workspace; shared ones change when you say so. The version before is kept beside it as `SKILL.old.md`, and shown to the builder if the scores went down since.
-- The score of a task is kept with it in `tasks.json`, and the main agent can tell you how things have been going. The scores are in `scores.json` beside each skill, with the version they were for.
+- The score of a task is kept with it in `tasks.json`, and the main agent can tell you how things have been going. The scores are in `scores.json` beside each skill, with the version and the model they were for.
 - They are plain folders with a `SKILL.md`, the common form. To add one from somebody else, put its folder in `~/.seraphim/skills/shared/`. Tasks follow what it says, so read it first.
 
 ## Agents

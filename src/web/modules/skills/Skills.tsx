@@ -3,7 +3,7 @@ import { Kept, used } from "../../core/settings/Kept";
 import { Icon } from "../../ui/icon/Icon";
 import { Markdown } from "../../ui/markdown/Markdown";
 
-export const Skills = () => <Kept<Skill> title="Skills" about="Guides for work that comes up again. Tasks open one when it fits. A judge scores how that went, and the skill is improved if need be." empty="Nothing yet. When a task went well, tell Seraphim to make it a skill."
+export const Skills = () => <Kept<Skill> title="Skills" about="Guides for work that comes up again, written after tasks that went well. With one, a lighter model can do the next." empty="Nothing yet. You can also tell Seraphim to make a finished task a skill."
   url="/api/skills" idOf={({ name, workspace }) => ({ name, workspace })} nameOf={(s) => s.name} show={(s) => (
     <details>
       <summary><Icon name="open" /><span><b>{s.name}</b><small class="dim">{s.description}</small>{!!s.scores.length && <small>{used(s.scores)}</small>}</span></summary>

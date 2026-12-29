@@ -12,12 +12,12 @@ mkdirSync(work); mkdirSync(play);
 await import("../src/server/modules/index.ts");
 const { providers } = await import("../src/server/core/providers/index.ts"), { saveSettings } = await import("../src/server/core/settings/index.ts");
 const { addWorkspace } = await import("../src/server/core/workspaces/index.ts"), tasks = await import("../src/server/core/tasks/index.ts");
-const { deleteSkill, readSkills, saveSkill, skillsFor } = await import("../src/server/modules/skills/store.ts"), { makeSkill } = await import("../src/server/modules/skills/index.ts");
+const { addScore, deleteSkill, levelFor, readSkills, saveSkill, skillsFor } = await import("../src/server/modules/skills/store.ts"), { makeSkill } = await import("../src/server/modules/skills/index.ts");
 
 const asked: { tools: string[]; prompt: string }[] = [], opened: Setup[] = [];
 let act = async (_: Record<string, Tool["run"]>) => {}, command = "true";
 providers.one = {
-  look: async () => [{ id: "key", provider: "One", way: "API key", connected: true, models: [{ id: "m", name: "M", thinking: [] }] }],
+  look: async () => [{ id: "key", provider: "One", way: "API key", connected: true, models: ["m", "light", "mid"].map((id) => ({ id, name: id, thinking: [] })) }],
   signIn: async () => {}, signOut: async () => {},
   open: (setup) => { if (setup.tools === "coding") opened.push(setup); return {
     async send(prompt, _model, _thinking, onText) {
@@ -88,7 +88,7 @@ test("a task that used a skill is judged, and the builder is only called when it
   await tasks.startTask({ title: "Next", goal: "another game", folder: play }, play); await over(1);
   assert.match(opened.at(-1)!.instructions, /make-game: A game \(.*SKILL\.md\)/);
   await until(() => game().scores.length === 1); await rest();
-  assert.deepEqual(game().scores, [{ task: 2, version: first, score: 5, why: "Because 5" }]);
+  assert.deepEqual(game().scores, [{ task: 2, version: first, model: "one/m", score: 5, why: "Because 5" }]);
   assert.doesNotMatch(by("give_score").at(-1)!.prompt, /Steps/); // it does not know the guide
   assert.equal(by("change_skill").length, built);
 
@@ -102,7 +102,7 @@ test("a task that used a skill is judged, and the builder is only called when it
   await tasks.continueTask({ task: "2", goal: "no, like this" }, play); await over(2);
   await until(() => game().text === "Better steps");
   assert.deepEqual(game().scores.map((s) => [s.task, s.version, s.score]), [[2, first, 3]]); // one per task, for the guide it had
-  assert.match(by("change_skill").at(-1)!.prompt, /gave it 3 of 5: Because 3[^]*Asked: no, like this[^]*Scores, oldest first: 3\nSteps/);
+  assert.match(by("change_skill").at(-1)!.prompt, /gave it 3 of 5: Because 3[^]*Asked: no, like this[^]*Scores, oldest first: 3 on one\/m\nSteps/);
   assert.match(refused.join(), /only change these: make-game.*exactly once.*changed already/); assert.equal(game().description, "A game");
 });
 
@@ -110,7 +110,7 @@ test("the builder sees the version before once the scores went down", async () =
   command = `cat '${game().file}'`; crew("2");
   await tasks.startTask({ title: "Worse", goal: "one more", folder: play }, play); await over(1);
   await until(() => by("change_skill").at(-1)!.prompt.includes("one more"));
-  assert.match(by("change_skill").at(-1)!.prompt, /Scores, oldest first: 3 \(an earlier version\), 2\nBetter steps[^]*The version before:\nSteps/);
+  assert.match(by("change_skill").at(-1)!.prompt, /Scores, oldest first: 3 \(an earlier version\) on one\/m, 2 on one\/m\nBetter steps[^]*The version before:\nSteps/);
 });
 
 test("a shared skill is scored but not changed by a task", async () => {
@@ -127,4 +127,39 @@ test("a judge that gives no proper score leaves everything as it was", async () 
   await tasks.startTask({ title: "x", goal: "x", folder: play }, play); await over(1);
   await until(() => heard.length > 0); console.error = error;
   assert.match(heard[0], /The judge could not look at task 5: it gave no score/); assert.equal(game().scores.length, before);
+});
+
+test("work the judge expects again becomes a skill by itself, once, and not after an easy task or a bad one", async () => {
+  command = "true"; const built = () => by("save_skill").length, start = built(), refused: string[] = [];
+  const again = (score: string, name: string) => { act = async ({ comes_again, give_score, save_skill }) => {
+    await comes_again?.({ kind: "renaming a flag" }); await give_score?.({ score, why: "x" });
+    await save_skill?.({ name, description: "Rename a flag", guide: "Steps", replaces: "yes", where: "shared" }).catch((e: Error) => { refused.push(e.message); });
+  }; };
+  const run = async (values: object = {}) => { const n = by("remember").length; await tasks.startTask({ title: "Flag", goal: "rename it", folder: play, ...values }, play); await over(1); await until(() => by("remember").length > n); await rest(); };
+  again("4", "rename-flag"); await run({ level: "easy", model: "one/m" }); again("3", "rename-flag"); await run(); assert.equal(built(), start);
+  again("4", "rename-flag"); await run(); await run(); // the second time the builder is to leave it alone
+  assert.deepEqual([built(), refused], [start + 2, ["There is one of that name. Leave it as it is."]]);
+  assert.match(by("save_skill").at(-1)!.prompt, /work again: renaming a flag[^]*- rename-flag: Rename a flag/);
+  assert.deepEqual(readSkills().filter((s) => s.name === "rename-flag").map((s) => [s.workspace, s.text]), [[play, "Steps"]]);
+});
+
+test("the next task with a skill is tried on a lighter model, until that one fails", async () => {
+  for (const [what, model] of [["easy", "one/light"], ["medium", "one/mid"], ["hard", "one/m"]]) await saveSettings({ what, model, thinking: "" });
+  await saveSkill({ name: "level", description: "x", guide: "x" }, work);
+  const now = () => readSkills().find((s) => s.name === "level")!, level = () => levelFor(now(), work), { file } = now(); let task = 100;
+  const went = (model: string, score: number, version = now().version) => addScore(file, { task: ++task, version, model: `one/${model}`, score, why: "" });
+  assert.equal(level(), undefined);
+  went("m", 5); assert.equal(level(), "medium"); went("mid", 4); assert.equal(level(), "easy");
+  went("light", 2); assert.equal(level(), "medium"); // it failed by the guide as it is
+  await saveSkill({ name: "level", description: "x", guide: "better", replaces: "yes" }, work); assert.equal(level(), "easy");
+  went("light", 3); assert.equal(level(), "medium"); await saveSkill({ name: "level", description: "x", guide: "best", replaces: "yes" }, work); assert.equal(level(), "medium"); // twice is enough
+  went("light", 5); assert.equal(level(), "easy"); went("mid", 1); assert.equal(level(), "hard");
+});
+
+test("the main agent hears of each skill once, and again when there is news of it", async () => {
+  const { openParts } = await import("../src/server/core/modules.ts"), { addTo, compacted } = openParts({ who: "main", workspace: work, about: "" }), first = addTo("hi");
+  assert.match(first, /^hi\n\nSkills there are for tasks:\n[^]*- level: x Level: hard[^]*- make-video: .* Level: one lower/); assert.doesNotMatch(first, /make-game/);
+  assert.equal(addTo("hi"), "hi");
+  addScore(readSkills().find((s) => s.name === "level")!.file, { task: 200, version: "x", model: "one/mid", score: 5, why: "" });
+  assert.equal(addTo("hi"), "hi\n\nSkills there are for tasks:\n- level: x Level: easy"); compacted(); assert.match(addTo("hi"), /make-video/);
 });

@@ -11,6 +11,8 @@ export type Round = {
   goal: string;
   /** What the person wrote last before it, and how hard the main agent said it is. For the judge. */
   wrote?: string; level?: string;
+  /** The model of the next level has taken over, because the judge was not content. */
+  up?: boolean;
   model: string; thinking: string; version: string;
   startedAt: number; endedAt?: number;
   /** The last thing its agent wrote; once it is done, the report. */

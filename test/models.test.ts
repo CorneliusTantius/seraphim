@@ -14,6 +14,7 @@ const { providers } = await import("../src/server/core/providers/index.ts"), { m
 const { continueTask, readTasks, startTask } = await import("../src/server/core/tasks/index.ts"), { newChat, pickChatModel, readChat, sendMessage } = await import("../src/server/core/chat/index.ts"), { ask } = await import("../src/server/core/judge/ask.ts"), { describeModels } = await import("../src/server/core/tasks/model.ts");
 
 /** Those in `down` fail, after a first step when they are asked to "begin". */
+let scores: string[] = [];
 const down = new Set<string>(), sent: { who: string; text: string; model: string; session?: string }[] = [];
 const model = (id: string, thinking = ["low", "medium"]) => ({ id, name: id, thinking });
 const fake = (key: string, accounts: Record<string, string[]>): Provider => ({
@@ -22,6 +23,7 @@ const fake = (key: string, accounts: Record<string, string[]>): Provider => ({
   open: (setup) => ({ async send(text, id, thinking, onText) {
     const who = setup.tools === "coding" ? "task" : setup.tools.some((t) => t.name === "show") ? "lead" : "crew";
     sent.push({ who, text, model: `${key}/${id} ${thinking}`.trim(), session: setup.session });
+    if (setup.tools !== "coding") { const give = setup.tools.find((t) => t.name === "give_score"), score = scores.at(0); if (give && score) { scores = scores.slice(1); await give.run({ score, why: "Half is missing" }); } }
     if (setup.tools === "coding" && text.includes("begin")) setup.onStep("$ touch half");
     if (down.has(`${key}/${id}`)) onText("half an ans", true);
     if (down.has(`${key}/${id}`)) throw new Error(`${id} is used up`);
@@ -99,4 +101,18 @@ test("a model picked in a chat is for that chat only, until a new one", async ()
   const again: typeof import("../src/server/core/chat/index.ts") = await import(`../src/server/core/chat/index.ts?${"apart"}`);
   assert.equal(again.readChat(at).choice.model, "two/other"); // also after a restart
   assert.equal(newChat(at).choice.model, "one/big");
+});
+
+test("when the judge is not content, the model of the next level goes on, once", async () => {
+  await saveSettings({ what: "easy", model: "one/small", thinking: "low" }); await saveSettings({ what: "medium", model: "one/big", thinking: "low" }); await saveSettings({ what: "hard", model: "one/plain", thinking: "" });
+  const rounds = async (values: Record<string, string>, given: string[]) => { scores = given; const id = await begin(values); await ended(id); await new Promise((r) => setTimeout(r, 80)); await ended(id); await new Promise((r) => setTimeout(r, 80)); return readTasks().find((t) => t.id === id)!; };
+  const task = await rounds({ level: "easy" }, ["3", "2", "1"]);
+  assert.deepEqual(task.rounds.map((r) => [r.model, r.level, r.verdict?.score]), [["one/small", "easy", 3], ["one/big", "medium", 2]]);
+  assert.match(task.rounds[1].goal, /3 of 5: Half is missing/); assert.equal(task.rounds[1].title, "Put right: t");
+  assert.match(sent.findLast((s) => s.who === "crew" && s.text.includes("How well did it do"))!.text, /as medium\. A weaker model did/);
+  for (const [values, given] of [[{ level: "easy" }, ["4"]], [{ level: "medium" }, ["3"]], [{ level: "hard" }, ["1"]], [{ level: "easy", model: "one/small", named: "yes" }, ["1"]]] as const) assert.equal((await rounds(values, [...given])).rounds.length, 1);
+  scores = ["1"]; await more(task.id); await new Promise((r) => setTimeout(r, 80)); assert.equal(readTasks().find((t) => t.id === task.id)!.rounds.length, 3); // a follow-up of the person's
+  await saveSettings({ what: "medium", model: "", thinking: "" }); await saveSettings({ what: "hard", model: "two/other", thinking: "low" });
+  assert.equal((await rounds({ level: "easy" }, ["1"])).rounds.length, 1); // another SDK cannot go on with it
+  assert.match(await describeModels(project), /latest tasks on each, out of 5:.* one\/small .*3/);
 });

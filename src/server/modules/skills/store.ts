@@ -4,8 +4,11 @@ import { dirname, join, relative } from "node:path";
 import { parseFrontmatter } from "@earendil-works/pi-coding-agent";
 import { Refused } from "../../core/errors.ts";
 import { readJson, saveJson } from "../../core/json.ts";
+import { byModel, withScore } from "../../core/judge/score.ts";
 import type { Score } from "../../core/judge/types.ts";
 import { DATA_DIR } from "../../core/paths.ts";
+import { modelsFor } from "../../core/settings/index.ts";
+import { LEVELS } from "../../core/settings/types.ts";
 import { SECRET } from "../../core/secret.ts";
 import { swapOnce } from "../../core/text.ts";
 import type { Opened, Skill } from "./types.ts";
@@ -40,7 +43,7 @@ export const skillsOf = (workspace: string) => readSkills().filter((s) => !s.wor
 /** The folders they are in, which may not be there yet. */
 export const skillFolders = (workspace: string) => [...new Set([folderOf(""), folderOf(workspace)])];
 
-export const listSkills = (workspace: string) => skillsOf(workspace).map((s) => `- ${s.name}${s.workspace ? "" : " (shared)"}: ${s.description.slice(0, 500)}${s.scores.length ? ` Scores of the tasks that used it, out of 5, oldest first: ${s.scores.map((x) => x.score).join(", ")}.` : ""}`).join("\n") || "No skills yet";
+export const listSkills = (workspace: string) => skillsOf(workspace).map((s) => `- ${s.name}${s.workspace ? "" : " (shared)"}: ${s.description.slice(0, 500)}${s.scores.length ? ` Tasks that used it got, out of 5: ${byModel(s.scores)}.` : ""}`).join("\n") || "No skills yet";
 
 /** For the instructions of a task. It opens one only when it fits, so that many of them do not fill it up. */
 export function skillsFor(workspace: string) {
@@ -48,11 +51,17 @@ export function skillsFor(workspace: string) {
   return found.length ? `\n\nSkills. Guides from earlier work of the same kind. If one fits this task, read its file before you start and follow it, unless what you see or were asked says otherwise. You can read these files, not change them.\n${found.map((s) => `- ${s.name}: ${s.description.slice(0, 500)} (${s.file})`).join("\n")}` : "";
 }
 
+/** The lightest level to try a skill's next task on: one below the lightest that went well with it, but above one that failed. That one gets another try once the guide was changed, unless it failed twice in a row. Undefined while nothing is known. */
+export function levelFor({ scores, version }: Skill, workspace: string) {
+  const settings = modelsFor(workspace), went = LEVELS.map((l) => scores.filter((s) => s.model && s.model === settings[l]?.model).slice(-2).reverse());
+  const bad = went.findLastIndex(([last, before]) => last?.score < 4 && (last.version === version || before?.score < 4)), good = went.findIndex(([last], i) => i > bad && last?.score > 3);
+  return good < 0 && bad < 0 ? undefined : LEVELS[Math.min(Math.max(good - 1, bad + 1), LEVELS.length - 1)];
+}
+
 /** Those that a command of a task opens. */
 export const skillsOpened = (workspace: string, command: string): Opened[] => skillsOf(workspace).filter((s) => command.includes(s.file)).map(({ file, version }) => ({ file, version }));
 
-/** One for each task: a follow-up may change what it is worth. */
-export const addScore = (file: string, score: Score) => saveJson(scoresOf(file), [...readJson<Score[]>(scoresOf(file), []).filter((s) => s.task !== score.task), score]);
+export const addScore = (file: string, score: Score) => saveJson(scoresOf(file), withScore(readJson<Score[]>(scoresOf(file), []), score));
 const OLD = "SKILL.old.md";
 export const guideBefore = ({ file }: Skill) => { const old = join(dirname(file), OLD); return existsSync(old) ? parse(readFileSync(old, "utf8")).text : undefined; };
 

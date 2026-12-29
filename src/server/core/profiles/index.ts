@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Refused } from "../errors.ts";
 import { readJson, saveJson } from "../json.ts";
-import { average } from "../judge/score.ts";
+import { average, withScore } from "../judge/score.ts";
 import type { Score } from "../judge/types.ts";
 import { SECRET } from "../secret.ts";
 import { swapOnce } from "../text.ts";
@@ -59,11 +59,10 @@ export function takeBack(workspace: string, name: string, why?: string) {
   put(workspace, now, now.before, { at: Date.now(), why, undone: !now.last?.undone });
 }
 
-/** One for each task: a follow-up may change what it is worth. */
 export function addProfileScore(workspace: string, name: string, score: Score) {
   const now = find(workspace, name);
   if (!now) return;
-  mine(workspace, now.name).scores = [...now.scores.filter((s) => s.task !== score.task), score]; save();
+  mine(workspace, now.name).scores = withScore(now.scores, score); save();
 }
 
 /** Counts the tasks a flaw showed up in. Once there are enough of them it is given back, to be seen to, and is off the list. */

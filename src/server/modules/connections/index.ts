@@ -4,7 +4,7 @@ import { begin } from "../../core/signin/index.ts";
 import { addConnection, connectable, connectionsFor, listConnections, readConnections, removeConnection, shareConnection } from "./store.ts";
 
 /** What the main agent is told: only tasks can use them. */
-const MAIN = "\nA task can also use the services the person has connected for this workspace, such as a chat or a ticket app; you cannot. When something is about one, look in list_connections and give it to a task. If the one it needs is not connected here but can be, put it in show as connect and say in a few words what it is for: the person signs in right there, and you hear when it is done and go on with what they asked. Offer one only when it helps with what they want now, and never ask for a key or password in the chat.";
+const MAIN = "\nTasks can use the services the person has connected for this workspace, such as a chat or a ticket app; you cannot. When something is about one, look in list_connections. If the one it needs is not connected here but can be, put it in show as connect and say in a few words what it is for: the person signs in right there, and you hear when to go on. Offer one only when it helps with what they want now, and never ask for a key or password in the chat.";
 
 /** Services that tasks can use through their MCP server. */
 export const connections: Module = {

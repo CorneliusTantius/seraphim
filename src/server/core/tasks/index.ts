@@ -11,8 +11,8 @@ import { PACKAGED, SOURCE } from "../paths.ts";
 import { mainOf, pickProfile, profileOf } from "../profiles/index.ts";
 import { split } from "../providers/index.ts";
 import type { OnText } from "../providers/types.ts";
-import { readSettings } from "../settings/index.ts";
-import type { Choice } from "../settings/types.ts";
+import { modelsFor, readSettings } from "../settings/index.ts";
+import { type Choice, LEVELS } from "../settings/types.ts";
 import { middle } from "../text.ts";
 import { allowedFolder, areaOf, folderToWorkIn, isWorkspace, within } from "../workspaces/index.ts";
 import { type Agent, openAgent, ownFolder } from "./agent.ts";
@@ -60,7 +60,7 @@ export async function startTask({ title, goal, folder, only_reads, profile: by, 
   mkdirSync(place, { recursive: true });
   const task: Task = { id, title, workspace, profile, state: "waiting", rounds: [] }, agent = agentFor(task, split(choice.model).key, place, goal);
   tasks.push(task);
-  work(task, agent, choice, goal, reads, { wrote, level: asked.level });
+  work(task, agent, choice, goal, reads, { wrote, level: levelOf(asked) });
   return `Task ${id} ${begun(task)} in ${place}. ${QUIET}`;
 }
 
@@ -87,7 +87,7 @@ export async function continueTask({ task: id, title, goal, only_reads, ...asked
   if (!fits && isYes(asked.named)) throw new Refused(`${picked.model} cannot go on with this session. Start a new task with it, and put what matters from the old report in the goal.`);
   let agent = agents.get(task.id);
   if (agent && task.session && agent.profile.version !== profileOf(workspace, task.profile).version) { agent.conversation.close(); agent = undefined; }
-  work(task, agent ?? agentFor(task, key, place, goal), fits ? picked : usual(task), goal, reads, { title: title?.trim(), wrote, level: asked.level }, make);
+  work(task, agent ?? agentFor(task, key, place, goal), fits ? picked : usual(task), goal, reads, { title: title?.trim(), wrote, level: levelOf(asked) }, make);
   return `Task ${task.id} ${begun(task)}, in the same session. ${QUIET}`;
 }
 
@@ -95,6 +95,9 @@ export async function continueTask({ task: id, title, goal, only_reads, ...asked
 const usual = (task: Task): Choice => { const { model, thinking } = task.rounds.at(-1)!; return { model, thinking }; };
 
 const begun = (task: Task) => (task.state === "waiting" ? "waits for others to finish and then starts by itself" : "has started");
+
+/** None when the person named the model: it then has nothing to do with how hard the work is. */
+const levelOf = ({ level, named }: Record<string, string | undefined>) => (isYes(named) ? undefined : level?.trim().toLowerCase());
 
 const isYes = (text?: string) => /^(yes|true)$/i.test(text?.trim() ?? "");
 
@@ -148,10 +151,21 @@ async function run(task: Task, agent: Agent, round: Round, stop: AbortSignal, ma
     if (task.state === "done" && !make) {
       const { id, title, folder, rounds, workspace: chat } = task;
       const work = { id, title, folder, rounds: [...rounds], steps: [...agent.steps], workspace, chat, profile: agent.profile, main };
-      void afterTask(work, parts.after(work)).then(save);
+      void afterTask(work, parts.after(work), () => stepUp(task, round)).then(save);
     }
     startWaiting();
   } catch (e) { console.error(`Task ${task.id} could not be saved: ${(e as Error).message}`); } // uncaught, a full disk would stop the server
+}
+
+/** Light models go first, and one that did not manage hands over to that of the next level, in the same session. Once for each task, so that a judge who is never content does not run up the bill, and not after a follow-up of the person's: that lowers the score even when it is put right. */
+async function stepUp(task: Task, round: Round) {
+  const { score, why } = round.verdict!, settings = modelsFor(task.workspace), at = LEVELS.indexOf(round.level as typeof LEVELS[number]), now = settings[LEVELS[at]];
+  if (score > (at ? 2 : 3) || round.up || at < 0 || now?.model !== round.model || task.rounds.at(-1) !== round) return; // a 3 is worth a second look by the middle one, not by the strongest
+  const level = LEVELS.slice(at + 1).find((l) => settings[l] && settings[l].model !== round.model);
+  if (!level || split(settings[level]!.model).key !== split(round.model).key) return;
+  await continueTask({ task: `${task.id}`, title: `Put right: ${task.title}`, only_reads: round.reads ? "yes" : "", level, goal: `A judge gave this ${score} of 5: ${why}
+See for yourself whether that is so. Put right what is, and do not do again what is fine. Your report takes the place of the one before, so make it complete.` }, task.workspace, round.wrote);
+  task.rounds.at(-1)!.up = true;
 }
 
 /** Removes a task's own folder if nothing was left in it: rmdir refuses anything else. */

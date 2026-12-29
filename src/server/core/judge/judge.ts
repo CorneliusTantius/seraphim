@@ -54,7 +54,7 @@ ${handover(work, before)}${asks.map((a) => a.told).join("")}` });
 
 /** How it came to the agent, and what was seen of both before. */
 function handover({ chat, rounds, profile }: Work, before: { agent: Flaw[]; main: Flaw[] }) {
-  const { wrote, level } = rounds.at(-1)!, seen = (flaws: Flaw[]) => flaws.map((f) => `\n- [${f.id}] ${f.what}`).join("") || " none";
-  return `It was given to the agent "${profile.name}"${level ? `, as ${level}` : ""}. There are:\n${describeProfiles(chat)}
+  const { wrote, level, up } = rounds.at(-1)!, seen = (flaws: Flaw[]) => flaws.map((f) => `\n- [${f.id}] ${f.what}`).join("") || " none";
+  return `It was given to the agent "${profile.name}"${level ? `, as ${level}` : ""}.${up ? " A weaker model did the work before the last request, so score only how all of it stands now." : ""} There are:\n${describeProfiles(chat)}
 ${wrote ? `What the person had written last, oldest first:\n----------\n${wrote}\n----------\n` : ""}Flaws seen before, of the agent:${seen(before.agent)}\nOf the main agent:${seen(before.main)}`;
 }

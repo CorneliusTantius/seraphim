@@ -1,4 +1,6 @@
 import { Refused } from "../errors.ts";
+import { byModel } from "../judge/score.ts";
+import { mainOf } from "../profiles/index.ts";
 import { listAccounts } from "../providers/index.ts";
 import type { Account } from "../providers/types.ts";
 import { modelsFor } from "../settings/index.ts";
@@ -23,7 +25,10 @@ export async function pickModel({ level: wanted, model, thinking, named }: Asked
 }
 
 /** For the main agent of `workspace`. */
-export const describeModels = async (workspace: string) => describe(await connected(), modelsFor(workspace));
+export async function describeModels(workspace: string) {
+  const { scores } = mainOf(workspace);
+  return `${describe(await connected(), modelsFor(workspace))}${scores.length ? `\n\nWhat a judge gave the latest tasks on each, out of 5: ${byModel(scores)}` : ""}`;
+}
 
 function describe(accounts: Account[], settings: Models) {
   const say = (c?: Choice) => (c ? `${c.model}${c.thinking && `, thinking ${c.thinking}`}` : ""), own = accounts.filter((a) => isIn(a, settings.model)), others = accounts.filter((a) => !isIn(a, settings.model));

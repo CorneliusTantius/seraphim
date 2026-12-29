@@ -5,11 +5,11 @@ import { modelsFor } from "../../core/settings/index.ts";
 import { continueTask } from "../../core/tasks/index.ts";
 import { afterWork } from "./after.ts";
 import { buildSkill } from "./builder.ts";
-import { deleteSkill, listSkills, readSkills, skillFolders, skillsFor, skillsOpened } from "./store.ts";
+import { deleteSkill, levelFor, listSkills, readSkills, skillFolders, skillsFor, skillsOf, skillsOpened } from "./store.ts";
 import type { Used } from "./types.ts";
 
 const MAIN = `
-Skills are guides for a kind of work, and every task finds the ones that fit by itself. When the person wants the work of a task kept that way, such as "make this a skill", use make_skill with its number. When they explain how a kind of work is done, step by step, or want a skill changed, use make_skill without one. A single rule or wish is for remember. After a task that used a skill, a judge scores it and the skill is improved if need be, all by itself. They read and delete skills in Settings > Skills.`;
+Skills are guides for a kind of work. Tasks find the ones that fit, and new ones get written, scored and improved, all by themselves. Use make_skill when the person wants one made or changed, or explains step by step how a kind of work is done; a single rule or wish is for remember. They read and delete skills in Settings > Skills.`;
 
 /** Asks the agent of a finished task to write down how such work is done. `note` is what the person said about it. */
 const guideWanted = (note: string) => `The person wants what you did here kept as a skill, so that work of this kind goes faster and better next time.${note ? ` They said: ${note}` : ""}
@@ -24,8 +24,8 @@ export function makeSkill({ task, note = "" }: Record<string, string | undefined
 const makerFor = (workspace: string): Tool => ({
   name: "make_skill", description: "Has a skill made or changed. Only when the person asks for it.",
   fields: {
-    task: { about: "The number of the finished task whose work it is about, from list_tasks. That runs as a follow-up of the task and returns at once. Leave out when it is about what they said", optional: true },
-    note: { about: "What they said about it, in their own words: how the work is done, what to change, or that it holds for every workspace. Needed without a task", optional: true },
+    task: { about: "The number of the finished task it is about. That runs as a follow-up and returns at once. Leave out when it is about what they said", optional: true },
+    note: { about: "What they said about it, in their own words, also if it is for every workspace. Needed without a task", optional: true },
   },
   run: async (values) => {
     if (values.task?.trim()) return makeSkill(values, workspace);
@@ -38,7 +38,19 @@ const makerFor = (workspace: string): Tool => ({
 export const skills: Module = {
   name: "skills",
   open({ who, workspace }) {
-    if (who === "main") return { told: MAIN, tools: [makerFor(workspace), { name: "list_skills", description: "The skills tasks of this chat can use.", fields: {}, run: async () => listSkills(workspace) }] };
+    if (who === "main") {
+      const given = new Set<string>();
+      return {
+        told: MAIN, tools: [makerFor(workspace), { name: "list_skills", description: "The skills tasks of this chat can use.", fields: {}, run: async () => listSkills(workspace) }],
+        compacted: () => given.clear(),
+        /** Each once, and again when there is news of it. */
+        addTo: (message) => {
+          const news = skillsOf(workspace).map((s) => `- ${s.name}: ${s.description} Level: ${levelFor(s, workspace) ?? "one lower than without it"}`).filter((l) => !given.has(l));
+          for (const l of news) given.add(l);
+          return news.length ? `${message}\n\nSkills there are for tasks:\n${news.join("\n")}` : message;
+        },
+      };
+    }
     if (who === "helper") return {};
     return {
       told: skillsFor(workspace), reads: skillFolders(workspace), after: afterWork,
