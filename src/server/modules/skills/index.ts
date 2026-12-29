@@ -18,7 +18,7 @@ Your last message is the guide itself and nothing else, for an agent that has ne
 /** Has the agent of a finished task write down how such work is done, which the builder then makes a skill of. Only that agent still knows what went wrong on the way. */
 export function makeSkill({ task, note = "" }: Record<string, string | undefined>, chat: string) {
   const said = note.trim();
-  return continueTask({ task, title: "Make it a skill", only_reads: "yes", goal: guideWanted(said) }, chat, undefined, (draft, { picked, workspace, stop }) => buildSkill({ draft, note: said }, picked, workspace, stop));
+  return continueTask({ task, title: "Make it a skill", only_reads: "yes", goal: guideWanted(said) }, chat, undefined, (draft, { picked, workspace, ...by }) => buildSkill({ draft, note: said }, picked, workspace, by));
 }
 
 const makerFor = (workspace: string): Tool => ({

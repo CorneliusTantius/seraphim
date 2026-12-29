@@ -6,11 +6,11 @@ import { providers, split } from "../providers/index.ts";
 import type { Conversation, OnText } from "../providers/types.ts";
 import { modelsFor } from "../settings/index.ts";
 import type { Choice } from "../settings/types.ts";
-import { readTasks } from "../tasks/index.ts";
+import { countMain, readTasks } from "../tasks/index.ts";
 import type { Task } from "../tasks/types.ts";
 import { middle } from "../text.ts";
 import { leadSetup } from "./lead.ts";
-import { cardWanted, taskNote } from "./prompts.ts";
+import { cardWanted, keptOf, taskNote } from "./prompts.ts";
 import { readPiece } from "./show.ts";
 import type { Message, Shown } from "./types.ts";
 
@@ -27,6 +27,8 @@ export function openChat(workspace: string, saved: Saved, save: () => void) {
   const open = (key: string, about: string) => {
     const parts = openParts({ who: "main", workspace, about }), conversation: Conversation = providers[key].open({
       ...leadSetup(workspace, parts, show, wrote), session,
+      tidy: { over: 40_000, keep: () => keptOf(messages.flatMap((m) => (m.task && !messages.some((o) => o.task?.id === m.task!.id && !o.concluded) ? [m.task.id] : []))) },
+      onUse: (used) => { if (writing?.task) countMain(writing.task, used); },
       onSession: (id) => { if (current?.conversation === conversation) { session = id; save(); } }, // the person may have started a new chat by then
     });
     return { conversation, parts };
@@ -171,6 +173,6 @@ function isOn(t: Task) { return t.state === "running" || t.state === "waiting"; 
 /** As it was in that round: a later one has a card of its own. */
 function card(task: Task | undefined, round = 0) {
   if (!task) return;
-  const { id, state, rounds, profile } = task, { title = task.title, startedAt, endedAt, error, model, thinking, progress } = rounds[round];
-  return { id, title, state: round === rounds.length - 1 ? state : error ? "failed" as const : "done" as const, startedAt, endedAt, profile, model, thinking, progress };
+  const { id, state, rounds, profile } = task, { title = task.title, startedAt, endedAt, error, model, thinking, progress, used } = rounds[round];
+  return { id, title, state: round === rounds.length - 1 ? state : error ? "failed" as const : "done" as const, startedAt, endedAt, profile, model, thinking, progress, used };
 }

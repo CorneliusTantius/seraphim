@@ -131,6 +131,18 @@ test("what a task found is not lost when the answer about it fails", async () =>
   providers.two.open = open; newChat({});
 });
 
+test("a long chat is shortened without the tasks the person concluded, and a card counts what it took to write", async () => {
+  const { continueTask, startTask } = await import("../src/server/core/tasks/index.ts"), open = providers.two.open, setups: Parameters<typeof open>[0][] = [];
+  providers.two.open = (setup) => { const c = open(setup), main = setup.tools !== "coding" && setup.tools.some((t) => t.name === "show"); if (main) setups.push(setup); return !main ? c : { ...c, async send(...all) { await c.send(...all); setup.onUse?.({ tokens: 9, cost: 1 }); } }; };
+  newChat({}); await saveSettings({ model: "two/plain", thinking: "" }); await startTask({ title: "a", goal: "x" }, ""); await startTask({ title: "b", goal: "x" }, ""); await until(() => read().filter((m) => m.text).length === 2); await settled();
+  const [a, b] = read().map((m) => m.task!), { over, keep } = setups.at(-1)!.tidy!;
+  assert.ok(over < 100_000); assert.deepEqual([a.used?.main, b.used?.main], [{ tokens: 9, cost: 1 }, { tokens: 9, cost: 1 }]);
+  assert.doesNotMatch(keep(), /finished with/); concludeCard({ id: readChat({}).messages[0].id, concluded: true });
+  assert.match(keep(), new RegExp(`finished with these tasks, so leave them out: ${a.id}\\.$`));
+  await continueTask({ task: `${a.id}`, title: "more", goal: "x" }, ""); assert.doesNotMatch(keep(), /finished with/); // it goes on after all
+  await until(() => read().filter((m) => m.text).length === 3); providers.two.open = open; await settled(); newChat({});
+});
+
 test("the main agent can show things under its answer, and hears what is wrong with them", async () => {
   const show = async (values: Record<string, string>) => leadTools.at(-1)!.find((t) => t.name === "show")!.run(values);
   await assert.rejects(show({ kind: "buttons", lines: "Yes" }), /no answer/);

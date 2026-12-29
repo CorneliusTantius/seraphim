@@ -10,6 +10,7 @@ import { askedFor, isOn, isOver, stateOf } from "./cards";
 import { byOf, Request, Thinking, Under } from "./Message";
 import { Steps } from "./Steps";
 import type { View } from "./Transcript";
+import { Used } from "./Used";
 import { useSeen } from "./useSeen";
 
 /** What there is to check and what is at work, or with `past` what is concluded, one card at a time and in the order of the chat. `at` is the message on the card. */
@@ -55,6 +56,7 @@ function Answer({ message, asked, live, workspace, onPick }: { message: Shown; a
       {asked && <Request look="asked" text={asked} />}
       {text ? <Markdown text={text} /> : live || (task?.state === "done" && !error && !show) ? <Thinking /> : !error && !show && <p class="dim">No answer</p>}
       <Under message={message} workspace={workspace} onPick={onPick} />
+      {task && <div class="by"><Used task={task} /></div>}
     </>
   );
 }

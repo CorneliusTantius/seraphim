@@ -185,3 +185,13 @@ test("a workspace neither sees nor touches the tasks and folders of another", as
   await assert.rejects(continueTask({ task: `${id}`, goal: "more" }), /Unknown task/);
   assert.throws(() => stopTask({ id }), /Unknown task/);
 });
+
+test("a task keeps what each of them took for it, and no cost once one is unknown", async () => {
+  const { addUsed } = await import("../src/server/core/tasks/used.ts"), id = await begin("change", project), done = await ended(id), hear = opened.at(-1)!.onUse!;
+  hear({ tokens: 10, cost: 0.5 }); hear({ tokens: 5, cost: 0.25 }); tasks.countMain({ id, round: 0 }, { tokens: 7, cost: 1 });
+  assert.deepEqual({ ...done.rounds[0].used }, { agent: { tokens: 15, cost: 0.75 }, main: { tokens: 7, cost: 1 } });
+  addUsed(done.rounds[0], "agent", { tokens: 1 }); addUsed(done.rounds[0], "agent", { tokens: 1, cost: 1 });
+  assert.deepEqual({ ...done.rounds[0].used!.agent }, { tokens: 17, cost: undefined });
+  await continueTask({ task: `${id}`, goal: "nothing" }); await ended(id); hear({ tokens: 3, cost: 0 });
+  assert.equal(done.rounds[1].used!.agent!.tokens, 3); assert.equal(done.rounds[0].used!.agent!.tokens, 17); // each request has its own
+});

@@ -4,6 +4,9 @@ import type { Account, Limit, Provider } from "./types.ts";
 /** By the name of their module. They come from there, and their accounts show up in Settings. */
 export const providers: Record<string, Provider> = {};
 
+/** From how many tokens on an SDK shortens a session by itself, also in the middle of a task. All of it is read again at every step, and some light models cost more beyond this. The Claude SDK takes no less. */
+export const LONG = 100_000;
+
 /** Outside this folder every id starts with the key above, as in "pi/openai/oauth". */
 export function split(id: unknown) {
   const [, key = "", own = ""] = /^([^/]+)\/(.+)$/.exec(String(id)) ?? [];

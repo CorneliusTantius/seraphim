@@ -7,6 +7,7 @@ import { useTyped } from "../useTyped";
 import { Card } from "./Card";
 import { Pieces } from "./Pieces";
 import { Steps } from "./Steps";
+import { Used } from "./Used";
 
 type Props = { message: Shown; workspace: string; nameOf: (model: string) => string; finished?: string; live: boolean; onPick: (text: string) => void; onStop: (id: number) => void; onConclude: (concluded: boolean) => void };
 
@@ -31,7 +32,7 @@ export function Message({ message, workspace, nameOf, finished, live, onPick, on
         <Card at={id} task={task} by={by} concluded={concluded} onOpen={() => setOpen(true)} onStop={() => onStop(task.id)}>
           {(said || live) && (text ? points(text).map((p) => <span key={p}>{p}</span>) : live ? <Thinking /> : error ?? "Tap to see it")}
         </Card>
-        {open && <Modal title={task.title} action={(said || live) && conclude} onClose={() => setOpen(false)}>{!said && !live ? <Steps id={task.id} workspace={workspace} /> : <>{finished && <Request look="asked" text={finished} />}{text ? !told && <Markdown text={text} /> : live && <Thinking />}{pieces}</>}<p class="by">{by}</p></Modal>}
+        {open && <Modal title={task.title} action={(said || live) && conclude} onClose={() => setOpen(false)}>{!said && !live ? <Steps id={task.id} workspace={workspace} /> : <>{finished && <Request look="asked" text={finished} />}{text ? !told && <Markdown text={text} /> : live && <Thinking />}{pieces}</>}<div class="by">{by}<Used task={task} /></div></Modal>}
       </>
     );
   }

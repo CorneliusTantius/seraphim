@@ -4,6 +4,7 @@ import { type AuthType, getSupportedThinkingLevels } from "@earendil-works/pi-ai
 import { type AgentSession, createAgentSessionFromServices, createAgentSessionServices, createBashToolDefinition, SessionManager, type ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { APP } from "../../core/app.ts";
 import { DATA_DIR } from "../../core/paths.ts";
+import { LONG } from "../../core/providers/index.ts";
 import type { Provider, Setup, Tool } from "../../core/providers/types.ts";
 import { quote, taskEnv, walledShell } from "../../core/wall.ts";
 import { addApi, readApis, removeApi, useApis } from "./apis.ts";
@@ -83,9 +84,11 @@ export const provider: Provider = {
     try { await modelRuntime.logout(account.split("/")[0]); } finally { await modelRuntime.dispose(); }
   },
   open(setup) {
-    let session: AgentSession | undefined, closed = false;
+    let session: AgentSession | undefined, closed = false, tidying: Promise<void> | undefined;
     return {
       async send(text, id, thinking, onText, stop) {
+        await Promise.race([tidying, new Promise<void>((done) => stop.addEventListener("abort", () => done()))]);
+        if (stop.aborted) return;
         if (!session) {
           const made = (await start(setup)).session;
           if (closed) return made.dispose();
@@ -97,7 +100,9 @@ export const provider: Provider = {
         if (!model) throw new Error(`That model is no longer connected. Pick another one in Settings.`);
         await session.setModel(model); // for this chat only: pi keeps its own default
         session.setThinkingLevel(thinking as typeof session.thinkingLevel);
+        if (model.contextWindow > LONG) session.settingsManager.applyOverrides({ compaction: { reserveTokens: model.contextWindow - LONG } }); // it only knows how much is to stay free
         if (stop.aborted) return;
+        const before = session.getSessionStats();
         let starts = false;
         const abort = () => void session?.abort(), quiet = session.subscribe((e) => {
           if (setup.tools === "coding" && e.type === "tool_execution_start") setup.onStep(`$ ${e.toolName === "bash" ? e.args?.command : `${e.toolName} ${JSON.stringify(e.args)}`}`, e.toolCallId);
@@ -113,7 +118,13 @@ export const provider: Provider = {
           const last = session.messages.at(-1);
           if (last?.role !== "assistant") throw new Error("The model did not answer. This may be too long for it."); // pi takes such an answer out again
           if (last.stopReason === "error") throw new Error(last.errorMessage || "The model did not answer");
-        } finally { quiet(); stop.removeEventListener("abort", abort); }
+          if (setup.tidy && !stop.aborted && (session.getContextUsage()?.tokens ?? 0) > setup.tidy.over)
+            tidying = session.compact(setup.tidy.keep()).then(() => setup.onCompact?.(), (e: Error) => { if (!closed) console.error(`A chat could not be shortened: ${e.message}`); });
+        } finally {
+          quiet(); stop.removeEventListener("abort", abort);
+          const now = session.getSessionStats(), tokens = now.tokens.total - before.tokens.total, cost = now.cost - before.cost;
+          if (tokens > 0) setup.onUse?.({ tokens, cost: cost || undefined }); // an API of the person's own has no prices
+        }
       },
       close() { closed = true; session?.dispose(); if (setup.session) rmSync(setup.session, { force: true }); }, // Claude clears its own old ones away
     };

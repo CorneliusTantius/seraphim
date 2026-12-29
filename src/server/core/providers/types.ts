@@ -13,11 +13,17 @@ export type Talk = { signal: AbortSignal; show: (message: string, links?: Link[]
 
 /** Something the model can call. Every value is text; what `run` returns, or throws, goes back to the model. */
 export type Tool = { name: string; description: string; fields: Record<string, { about: string; optional?: boolean }>; run: (values: Record<string, string | undefined>) => Promise<string> };
+/** What one request took, all it read again included. `cost` is at the prices of an API, also on a plan, and missing when it is not known. */
+export type Used = { tokens: number; cost?: number };
 /** What a conversation is opened with. */
 export type Setup = {
   folder: string; instructions: string;
   /** Hears that the SDK has shortened a long conversation, which it does by itself before it no longer fits. */
   onCompact?: () => void;
+  /** Has it shortened between two requests once it is `over` so many tokens, instead of only when it no longer fits. `keep` says what matters in it. */
+  tidy?: { over: number; keep: () => string };
+  /** Hears after each request what it took. Not of one that was stopped. */
+  onUse?: (used: Used) => void;
   /** Hears under what id the SDK keeps the conversation; given back as `session`, it goes on after a restart. Without it nothing is kept, and it is good for one request. */
   onSession?: (id: string) => void; session?: string;
 } & (

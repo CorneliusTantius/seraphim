@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import type { Question } from "../src/server/core/providers/types.ts";
+import type { Question, Used } from "../src/server/core/providers/types.ts";
 
 const home = mkdtempSync(join(tmpdir(), "app-"));
 process.env.HOME = home; // never touches the real data
@@ -55,6 +55,12 @@ test("a custom API is asked for until it works, then its models answer with the 
   assert.equal(compacted, 1); // by itself, when the model's room runs out
   assert.equal(heard, "hellohellohello"); // the summary is not part of the answer
   assert.match(asked.at(-1)!.body, /KEEP THIS/); assert.doesNotMatch(asked.at(-1)!.body, /OLDEST/);
+
+  const used: Used[] = [], tidied = pi.open({ folder: home, instructions: "", tools: [], onCompact: () => { compacted++; }, onUse: (u) => used.push(u), tidy: { over: 50_000, keep: () => "KEEP THE HERON" } }), tell2 = (text: string) => tidied.send(text, "Mine/house", "off", () => {}, new AbortController().signal);
+  compacted = 0; await tell2(`OLDEST ${"word ".repeat(20_000)}`); await tell2("short"); assert.ok(!asked.some((a) => a.body.includes("KEEP THE HERON")));
+  await tell2(`more ${"word ".repeat(30_000)}`); await tell2("and now?"); tidied.close(); // waits until it is shortened
+  assert.equal(compacted, 1); assert.ok(asked.slice(-3, -1).some((a) => a.body.includes("KEEP THE HERON"))); assert.doesNotMatch(asked.at(-1)!.body, /OLDEST/);
+  const counted = pi.open({ folder: home, instructions: "", tools: [], onUse: (u) => used.push(u) }); await counted.send("fill it up", "Mine/house", "off", () => {}, new AbortController().signal); counted.close(); assert.deepEqual(used, [{ tokens: 125_001, cost: undefined }]); // it has no prices, and said nothing of the others
 
   const over = pi.open({ folder: home, instructions: "", tools: [] });
   await assert.rejects(over.send("TOO LONG", "Mine/house", "off", () => {}, new AbortController().signal), /did not answer|maximum context/); over.close();

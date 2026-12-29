@@ -44,6 +44,11 @@
 .log :is(summary code,details pre){font:var(--small)/1.5 ui-monospace,monospace}
 .log details pre{max-height:40dvh;margin:0 0 var(--s2);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--round);background:var(--bg);overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--raised) transparent}
 .by{margin:0;color:var(--dim);font-size:var(--small)}
+.used summary{display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}
+.used summary::-webkit-details-marker{display:none}
+.used dl{display:grid;gap:var(--s1);max-width:360px;margin:0 0 var(--s2)}
+.used dl div{display:flex;justify-content:space-between;gap:var(--s3)}
+.used :is(dd,p){margin:0;font-variant-numeric:tabular-nums}
 .far{margin-top:calc(-1*var(--s3));display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--s1) var(--s2);padding:0 var(--s4) var(--s4) 32px;font-size:var(--small);line-height:1.4}
 .far small{color:var(--dim);font-size:var(--small)}
 .steps{flex:0 0 100%;display:flex;gap:6px;padding-bottom:6px}

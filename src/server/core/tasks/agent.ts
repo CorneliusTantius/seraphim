@@ -11,6 +11,7 @@ import { middle } from "../text.ts";
 import { allowedFile, areaOf, within } from "../workspaces/index.ts";
 import { taskInstructions } from "./prompts.ts";
 import type { Step, Task } from "./types.ts";
+import { addUsed } from "./used.ts";
 
 /** Who does a task. `steps` are for the judge, `log` is what the person can follow. */
 export type Agent = {
@@ -35,7 +36,7 @@ export function openAgent(task: Task, key: string, place: string, goal: string, 
       const short = middle(step, 1500);
       steps.push(short); noteStep(log, short, call); parts.onStep(step, task.rounds.at(-1)!);
     },
-    onCompact: parts.compacted,
+    onCompact: parts.compacted, onUse: (used) => addUsed(task.rounds.at(-1)!, "agent", used),
     instructions: taskInstructions({ place, area, own, profile: profile.text, more: `${own ? "" : guideOf(place, area)}${parts.told}` }),
   });
   return { key, conversation, parts, profile, place, own, workspace, steps, log };

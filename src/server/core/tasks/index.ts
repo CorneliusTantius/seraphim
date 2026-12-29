@@ -10,7 +10,7 @@ import type { By } from "../judge/types.ts";
 import { PACKAGED, SOURCE } from "../paths.ts";
 import { mainOf, pickProfile, profileOf } from "../profiles/index.ts";
 import { split } from "../providers/index.ts";
-import type { OnText } from "../providers/types.ts";
+import type { OnText, Used } from "../providers/types.ts";
 import { modelsFor, readSettings } from "../settings/index.ts";
 import { type Choice, LEVELS } from "../settings/types.ts";
 import { middle } from "../text.ts";
@@ -19,9 +19,10 @@ import { type Agent, openAgent, ownFolder } from "./agent.ts";
 import { pickModel } from "./model.ts";
 import { QUIET } from "./prompts.ts";
 import type { Round, Steps, Task } from "./types.ts";
+import { addUsed } from "./used.ts";
 
 /** Turns the answer of a task into something else. `workspace` is the one it worked in. */
-type Make = (answer: string, by: { picked: Choice; workspace: string; stop: AbortSignal }) => Promise<string>;
+type Make = (answer: string, by: { picked: Choice; workspace: string; stop: AbortSignal; onUse: (used: Used) => void }) => Promise<string>;
 
 const FILE = "tasks.json";
 const tasks = readJson<Task[]>(FILE, []);
@@ -37,6 +38,8 @@ let told = (_: Task) => {};
 export const onTask = (listener: typeof told) => { told = listener; cutOff.splice(0).forEach(told); };
 
 export const readTasks = (): readonly Task[] => tasks;
+/** What the main agent took to write the card of a round. */
+export function countMain({ id, round }: { id: number; round: number }, used: Used) { const of = tasks.find((t) => t.id === id)?.rounds[round]; if (of) { addUsed(of, "main", used); save(); } }
 
 /** For the main agent of `workspace`: its latest tasks. */
 export const describeTasks = (workspace: string) => tasks.filter((t) => t.workspace === workspace).slice(-10).map(describeTask).join("\n\n") || "No tasks yet";
@@ -137,7 +140,7 @@ async function run(task: Task, agent: Agent, round: Round, stop: AbortSignal, ma
     round.version = PACKAGED ? JSON.parse(readFileSync(join(SOURCE, "package.json"), "utf8")).version : await promisify(execFile)("git", ["-C", SOURCE, "describe", "--always", "--dirty"]).then((r) => r.stdout.trim(), () => "");
     const text = round.reads ? `${round.goal}\n\nThis request is only for looking: change no files.` : round.goal;
     if (!stop.aborted) await agent.conversation.send(parts.addTo(text), split(round.model).id, round.thinking, onText, stop);
-    if (make && !stop.aborted) round.report = await make(round.report, { picked: { model: round.model, thinking: round.thinking }, workspace, stop });
+    if (make && !stop.aborted) round.report = await make(round.report, { picked: { model: round.model, thinking: round.thinking }, workspace, stop, onUse: (used) => addUsed(round, "builder", used) });
     task.state = stop.aborted ? "stopped" : "done";
   } catch (e) {
     task.state = stop.aborted ? "stopped" : "failed";
